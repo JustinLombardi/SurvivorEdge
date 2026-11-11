@@ -1,1 +1,34 @@
-# SurvivorEdge.
+# SurvivorEdge
+
+SurvivorEdge predicts weekly NFL survivor pick shares and uses a one-week simulation to compare safe and strategic picks.
+
+| Folder | Purpose |
+| --- | --- |
+| `data/raw/` | Source extracts from nflverse and Yahoo's reported pick shares on SurvivorGrid. |
+| `data/processed/` | Joined team-week tables and separate folders for training, tuning, testing, and the demo. |
+| `data/audits/` | Weekly coverage checks and exclusion reasons. |
+| `src/data/` | Data joining and validation. |
+| `src/models/` | Pick-share model fitting, tuning, and evaluation. |
+| `src/simulation/` | One-week pool simulation and recommendation rules. |
+| `notebooks/` | Held-out demo and results. |
+| `docs/` | Project decisions and scope. |
+
+Run the Week 8 join from the repository root.
+
+```powershell
+python src/data/join_team_weeks.py
+```
+
+See the [data rules](docs/data-rules.md) for source, filtering, and split details.
+
+See the [model comparison guide](docs/model-comparison.md) for features, tuning settings, and evaluation metrics.
+
+Build the feature files with NumPy installed.
+
+```powershell
+python src/data/build_features.py
+```
+
+The script writes one CSV per split to `data/processed/features/`.
+
+See the [database guide](docs/database.md) for the SQL schema, rebuild command, and example queries.
