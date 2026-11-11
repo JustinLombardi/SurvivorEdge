@@ -1,0 +1,91 @@
+{
+  "model": "monotone_80pct_with_prior_pick_share",
+  "win_probability_threshold": 0.8,
+  "prior_pick_share": "Sum of normalized Yahoo shares from earlier usable weeks in the same season, as fractions.",
+  "training_feature_scales": [
+    1.0,
+    0.1,
+    1.0
+  ],
+  "source": "survivoredge.sqlite3:model_team_weeks",
+  "training": {
+    "weeks": 221,
+    "rows": 6654
+  },
+  "tuning": {
+    "weeks": 18,
+    "rows": 544,
+    "monotone_80pct": {
+      "overall_mae_pp": 2.2729748337831563,
+      "top_three_mae_pp": 10.569357346657656
+    },
+    "with_pick_history": {
+      "overall_mae_pp": 1.7169852911394017,
+      "top_three_mae_pp": 8.292022461181027
+    }
+  },
+  "selected": {
+    "setting": "none",
+    "l2_strength": 0.0,
+    "slope_at_or_below_threshold": 14.198387145532799,
+    "slope_above_threshold": 8.223314333691778,
+    "prior_pick_share_weight": -2.0489205891471407,
+    "overall_mae_pp": 1.7169852911394017,
+    "top_three_mae_pp": 8.292022461181027
+  },
+  "candidates": [
+    {
+      "setting": "none",
+      "l2_strength": 0.0,
+      "slope_at_or_below_threshold": 14.198387145532799,
+      "slope_above_threshold": 8.223314333691778,
+      "prior_pick_share_weight": -2.0489205891471407,
+      "overall_mae_pp": 1.7169852911394017,
+      "top_three_mae_pp": 8.292022461181027
+    },
+    {
+      "setting": "light",
+      "l2_strength": 0.0001,
+      "slope_at_or_below_threshold": 13.878660417995842,
+      "slope_above_threshold": 8.498527219434223,
+      "prior_pick_share_weight": -2.0241818388294135,
+      "overall_mae_pp": 1.7278897502620172,
+      "top_three_mae_pp": 8.308627963651631
+    },
+    {
+      "setting": "moderate",
+      "l2_strength": 0.001,
+      "slope_at_or_below_threshold": 11.834253255562823,
+      "slope_above_threshold": 10.317973566068538,
+      "prior_pick_share_weight": -1.8484369976506503,
+      "overall_mae_pp": 1.8488006932102778,
+      "top_three_mae_pp": 8.699556402326916
+    }
+  ],
+  "exploratory_test": {
+    "2024": {
+      "weeks": 18,
+      "rows": 544,
+      "monotone_80pct": {
+        "overall_mae_pp": 1.9457757556789588,
+        "top_three_mae_pp": 9.18394769760417
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.6429336143548607,
+        "top_three_mae_pp": 7.5574165165444205
+      }
+    },
+    "2025": {
+      "weeks": 11,
+      "rows": 328,
+      "monotone_80pct": {
+        "overall_mae_pp": 1.913286263019997,
+        "top_three_mae_pp": 9.160275406353545
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.4795110939338894,
+        "top_three_mae_pp": 7.482752094645054
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "model": "heavy_favorite_conditional_logit",
+  "win_probability_threshold": 0.9,
+  "training_feature_scales": [
+    1.0,
+    0.05
+  ],
+  "source": "survivoredge.sqlite3:model_team_weeks",
+  "training": {
+    "weeks": 221,
+    "rows": 6654,
+    "teams_above_90pct": 25
+  },
+  "tuning": {
+    "weeks": 18,
+    "rows": 544,
+    "teams_above_90pct": 1,
+    "baseline": {
+      "overall_mae_pp": 2.378666917952133,
+      "top_three_mae_pp": 11.464467811063905
+    },
+    "heavy_favorite": {
+      "overall_mae_pp": 2.371993669442766,
+      "top_three_mae_pp": 11.374483082651327
+    }
+  },
+  "selected": {
+    "setting": "none",
+    "l2_strength": 0.0,
+    "win_probability_weight": 11.617614124034315,
+    "above_threshold_weight": -15.925323590969262,
+    "iterations": 8,
+    "overall_mae_pp": 2.371993669442766,
+    "top_three_mae_pp": 11.374483082651327
+  },
+  "candidates": [
+    {
+      "setting": "none",
+      "l2_strength": 0.0,
+      "win_probability_weight": 11.617614124034315,
+      "above_threshold_weight": -15.925323590969262,
+      "iterations": 8,
+      "overall_mae_pp": 2.371993669442766,
+      "top_three_mae_pp": 11.374483082651327
+    },
+    {
+      "setting": "light",
+      "l2_strength": 0.0001,
+      "win_probability_weight": 11.480368428358615,
+      "above_threshold_weight": -14.732101294792294,
+      "iterations": 10,
+      "overall_mae_pp": 2.3725889554234776,
+      "top_three_mae_pp": 11.352180765693756
+    },
+    {
+      "setting": "moderate",
+      "l2_strength": 0.001,
+      "win_probability_weight": 10.463851907135396,
+      "above_threshold_weight": -7.14238039356059,
+      "iterations": 5,
+      "overall_mae_pp": 2.4007504970918023,
+      "top_three_mae_pp": 11.330010429921868
+    }
+  ],
+  "exploratory_test": {
+    "2024": {
+      "weeks": 18,
+      "rows": 544,
+      "teams_above_90pct": 2,
+      "baseline": {
+        "overall_mae_pp": 2.027084370502625,
+        "top_three_mae_pp": 9.97148153736558
+      },
+      "heavy_favorite": {
+        "overall_mae_pp": 2.0063215296372134,
+        "top_three_mae_pp": 9.909977536660184
+      }
+    },
+    "2025": {
+      "weeks": 11,
+      "rows": 328,
+      "teams_above_90pct": 1,
+      "baseline": {
+        "overall_mae_pp": 1.8879043525859704,
+        "top_three_mae_pp": 9.809588636857939
+      },
+      "heavy_favorite": {
+        "overall_mae_pp": 1.8782143200490284,
+        "top_three_mae_pp": 9.709578276978673
+      }
+    }
+  }
+}

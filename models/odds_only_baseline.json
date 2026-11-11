@@ -1,0 +1,47 @@
+{
+  "model": "odds_only_conditional_logit",
+  "feature": "win_probability",
+  "input_unit": "fraction",
+  "source": "survivoredge.sqlite3:model_team_weeks",
+  "optimizer": "bisection on mean weekly cross-entropy gradient with L2 penalty",
+  "data": {
+    "training": {
+      "weeks": 221,
+      "rows": 6654
+    },
+    "tuning": {
+      "weeks": 18,
+      "rows": 544
+    }
+  },
+  "selected": {
+    "setting": "none",
+    "l2_strength": 0.0,
+    "weight": 11.505128953567763,
+    "overall_mae_pp": 2.378666917952133,
+    "top_three_mae_pp": 11.464467811063905
+  },
+  "candidates": [
+    {
+      "setting": "none",
+      "l2_strength": 0.0,
+      "weight": 11.505128953567763,
+      "overall_mae_pp": 2.378666917952133,
+      "top_three_mae_pp": 11.464467811063905
+    },
+    {
+      "setting": "light",
+      "l2_strength": 0.0001,
+      "weight": 11.378488430085909,
+      "overall_mae_pp": 2.379346130010881,
+      "top_three_mae_pp": 11.44024950261341
+    },
+    {
+      "setting": "moderate",
+      "l2_strength": 0.001,
+      "weight": 10.421928722650321,
+      "overall_mae_pp": 2.404783480001469,
+      "top_three_mae_pp": 11.383930960302836
+    }
+  ]
+}

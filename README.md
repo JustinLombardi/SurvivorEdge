@@ -32,3 +32,5 @@ python src/data/build_features.py
 The script writes one CSV per split to `data/processed/features/`.
 
 See the [database guide](docs/database.md) for the SQL schema, rebuild command, and example queries.
+
+See the [simulator guide](docs/simulator.md) for the Week 8 demo and 2026 recommendation benchmark.

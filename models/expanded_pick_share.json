@@ -1,0 +1,75 @@
+{
+  "model": "expanded_conditional_logit",
+  "features": [
+    "win_probability",
+    "is_home",
+    "srs_difference"
+  ],
+  "training_feature_scales": {
+    "win_probability": 1.0,
+    "is_home": 1.0,
+    "srs_difference": 10.0
+  },
+  "optimizer": "Newton method with backtracking, gradient tolerance 1e-9",
+  "source": "survivoredge.sqlite3:model_team_weeks",
+  "data": {
+    "training": {
+      "weeks": 221,
+      "rows": 6654
+    },
+    "tuning": {
+      "weeks": 18,
+      "rows": 544
+    }
+  },
+  "selected": {
+    "setting": "none",
+    "l2_strength": 0.0,
+    "weights": {
+      "win_probability": 11.319594875348571,
+      "is_home": -0.1693210469754415,
+      "srs_difference": 0.008778553379418947
+    },
+    "iterations": 6,
+    "overall_mae_pp": 2.4302066919330056,
+    "top_three_mae_pp": 11.826855836767587
+  },
+  "candidates": [
+    {
+      "setting": "none",
+      "l2_strength": 0.0,
+      "weights": {
+        "win_probability": 11.319594875348571,
+        "is_home": -0.1693210469754415,
+        "srs_difference": 0.008778553379418947
+      },
+      "iterations": 6,
+      "overall_mae_pp": 2.4302066919330056,
+      "top_three_mae_pp": 11.826855836767587
+    },
+    {
+      "setting": "light",
+      "l2_strength": 0.0001,
+      "weights": {
+        "win_probability": 11.153824099337871,
+        "is_home": -0.15782476105072504,
+        "srs_difference": 0.009488062096625118
+      },
+      "iterations": 6,
+      "overall_mae_pp": 2.4317187013216497,
+      "top_three_mae_pp": 11.82059546037567
+    },
+    {
+      "setting": "moderate",
+      "l2_strength": 0.001,
+      "weights": {
+        "win_probability": 9.928867209600782,
+        "is_home": -0.06988941602452513,
+        "srs_difference": 0.015033719379740875
+      },
+      "iterations": 5,
+      "overall_mae_pp": 2.4495073100480957,
+      "top_three_mae_pp": 11.776011567355953
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "mode": "benchmark",
+  "pool_size": 25,
+  "trials_per_week": 100000,
+  "seed": 333,
+  "model_sha256": {
+    "odds_only": "30ec2f3af2822038504379c95e15d1bcf7a2313cdd96fb1506bbb05de03f810b",
+    "pick_history": "8c28011c28a8b11286a23c49411f13e6e7c105d604077985e44dcbbf4a57f5ee"
+  },
+  "season": 2026,
+  "used_teams": [],
+  "weeks": 9,
+  "weeks_with_different_best_edge_picks": 3,
+  "summary": {
+    "safest": {
+      "wins": 6,
+      "mean_realized_score": 0.03526705507145053
+    },
+    "odds_only": {
+      "wins": 6,
+      "mean_realized_score": 0.037803697214232206
+    },
+    "pick_history": {
+      "wins": 8,
+      "mean_realized_score": 0.059448179894149425
+    }
+  },
+  "weekly": [
+    {
+      "week": 1,
+      "yahoo_share_on_winners": 0.6147704590818364,
+      "policies": {
+        "safest": {
+          "team": "JAX",
+          "won": true,
+          "realized_score": 0.06506493506207527
+        },
+        "odds_only": {
+          "team": "LAC",
+          "won": false,
+          "realized_score": 0.0
+        },
+        "pick_history": {
+          "team": "LAC",
+          "won": false,
+          "realized_score": 0.0
+        }
+      }
+    },
+    {
+      "week": 2,
+      "yahoo_share_on_winners": 0.5645645645645646,
+      "policies": {
+        "safest": {
+          "team": "SF",
+          "won": true,
+          "realized_score": 0.07085106376319239
+        },
+        "odds_only": {
+          "team": "SF",
+          "won": true,
+          "realized_score": 0.07085106376319239
+        },
+        "pick_history": {
+          "team": "SF",
+          "won": true,
+          "realized_score": 0.07085106376319239
+        }
+      }
+    },
+    {
+      "week": 3,
+      "yahoo_share_on_winners": 0.7297297297297297,
+      "policies": {
+        "safest": {
+          "team": "KC",
+          "won": true,
+          "realized_score": 0.054814814814814476
+        },
+        "odds_only": {
+          "team": "KC",
+          "won": true,
+          "realized_score": 0.054814814814814476
+        },
+        "pick_history": {
+          "team": "SF",
+          "won": true,
+          "realized_score": 0.054814814814814476
+        }
+      }
+    },
+    {
+      "week": 4,
+      "yahoo_share_on_winners": 0.923,
+      "policies": {
+        "safest": {
+          "team": "BAL",
+          "won": true,
+          "realized_score": 0.04333694474539544
+        },
+        "odds_only": {
+          "team": "BAL",
+          "won": true,
+          "realized_score": 0.04333694474539544
+        },
+        "pick_history": {
+          "team": "BAL",
+          "won": true,
+          "realized_score": 0.04333694474539544
+        }
+      }
+    },
+    {
+      "week": 5,
+      "yahoo_share_on_winners": 0.48203592814371254,
+      "policies": {
+        "safest": {
+          "team": "DAL",
+          "won": false,
+          "realized_score": 0.0
+        },
+        "odds_only": {
+          "team": "DAL",
+          "won": false,
+          "realized_score": 0.0
+        },
+        "pick_history": {
+          "team": "JAX",
+          "won": true,
+          "realized_score": 0.08298136048278926
+        }
+      }
+    },
+    {
+      "week": 6,
+      "yahoo_share_on_winners": 0.35771543086172347,
+      "policies": {
+        "safest": {
+          "team": "LA",
+          "won": false,
+          "realized_score": 0.0
+        },
+        "odds_only": {
+          "team": "LA",
+          "won": false,
+          "realized_score": 0.0
+        },
+        "pick_history": {
+          "team": "KC",
+          "won": true,
+          "realized_score": 0.11181898363646571
+        }
+      }
+    },
+    {
+      "week": 7,
+      "yahoo_share_on_winners": 0.4550898203592814,
+      "policies": {
+        "safest": {
+          "team": "HOU",
+          "won": false,
+          "realized_score": 0.0
+        },
+        "odds_only": {
+          "team": "MIN",
+          "won": true,
+          "realized_score": 0.08789471434711034
+        },
+        "pick_history": {
+          "team": "MIN",
+          "won": true,
+          "realized_score": 0.08789471434711034
+        }
+      }
+    },
+    {
+      "week": 8,
+      "yahoo_share_on_winners": 0.9290709290709291,
+      "policies": {
+        "safest": {
+          "team": "CIN",
+          "won": true,
+          "realized_score": 0.04305376344086021
+        },
+        "odds_only": {
+          "team": "CIN",
+          "won": true,
+          "realized_score": 0.04305376344086021
+        },
+        "pick_history": {
+          "team": "CIN",
+          "won": true,
+          "realized_score": 0.04305376344086021
+        }
+      }
+    },
+    {
+      "week": 9,
+      "yahoo_share_on_winners": 0.993,
+      "policies": {
+        "safest": {
+          "team": "KC",
+          "won": true,
+          "realized_score": 0.04028197381671702
+        },
+        "odds_only": {
+          "team": "KC",
+          "won": true,
+          "realized_score": 0.04028197381671702
+        },
+        "pick_history": {
+          "team": "KC",
+          "won": true,
+          "realized_score": 0.04028197381671702
+        }
+      }
+    }
+  ]
+}

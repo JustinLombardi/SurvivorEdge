@@ -39,9 +39,67 @@ Use **mean absolute error in percentage points** across team-week rows as the pr
 
 | Test period | Model | Selected penalty | Overall MAE (pp) | Top-three MAE (pp) |
 | --- | --- | --- | ---: | ---: |
-| 2024 | Odds-only baseline | | | |
-| 2024 | Expanded | | | |
-| 2025 Weeks 1–11 | Odds-only baseline | | | |
-| 2025 Weeks 1–11 | Expanded | | | |
+| 2024 | Odds-only baseline | None | 2.0271 | 9.9715 |
+| 2024 | Expanded | None | 2.0257 | 10.1067 |
+| 2025 Weeks 1–11 | Odds-only baseline | None | 1.8879 | 9.8096 |
+| 2025 Weeks 1–11 | Expanded | None | 1.8864 | 10.0304 |
 
 Keep the 2024 Week 8 demo as an example from the test set. Use the full eligible test periods to compare model performance.
+
+## Run the odds-only baseline
+
+From the repository root, run:
+
+```powershell
+python src/models/train_odds_baseline.py
+```
+
+The script reads the training and tuning rows from the local SQLite database. To use Railway, open the private tunnel described in the [database guide](database.md), install Psycopg, and pass `--railway`.
+
+The baseline uses win probability as a fraction from 0 to 1. It tries L2 strengths of `0`, `0.0001`, and `0.001` on the single weight, then selects the setting with the lowest overall 2023 MAE. The fitted weight and validation results are saved in [odds_only_baseline.json](../models/odds_only_baseline.json). The script reads the 2010–2022 and 2023 splits only.
+
+## Run the expanded model and held-out comparison
+
+With NumPy installed, run from the repository root:
+
+```powershell
+python src/models/train_expanded_model.py
+```
+
+The script reads the same local database as the baseline. Use `--railway` with the private tunnel and Psycopg to read the Railway view. The comparison uses the baseline weight already saved in `models/odds_only_baseline.json`.
+
+The expanded fit divides SRS difference by 10 so the penalty acts on SRS in units of ten points. The saved weights are converted back to the original feature units. The script chooses the penalty by 2023 overall MAE, writes the [expanded model](../models/expanded_pick_share.json), and then evaluates both locked models on the held-out weeks. See [held-out comparison results](../models/held_out_comparison.json) for the exact scores.
+
+## Exploratory heavy-favorite model
+
+Run `python src/models/train_heavy_favorite_model.py` with NumPy installed. The model adds a second term to the odds-only score. That term is zero at or below 90% estimated game win probability and increases by the amount above 90% before applying its learned weight. The fitted weight can be positive or negative. Softmax still allocates 100% of the picks across the week.
+
+The extra input is divided by 0.05 when fitting so the L2 penalty acts on changes of five percentage points above the cutoff. The saved weights use the original probability units. The script fits on 2010–2022 and chooses the penalty on 2023. The 2024 and 2025 comparisons reuse previously examined test periods and are exploratory. See [the experiment results](../models/heavy_favorite_experiment.json) for sample counts and errors.
+
+## Exploratory 80% model
+
+Run `python src/models/train_monotone_favorite_model.py` with NumPy installed. The popularity score uses one slope up to an 80% estimated win probability and a separate slope for the portion above 80%. Both slopes are constrained to be nonnegative, so a higher win probability can increase a team's predicted pick share or leave it unchanged when the other teams' inputs stay fixed.
+
+The above-cutoff input is divided by 0.10 when fitting. The saved slopes use the original probability units. The script fits on 2010–2022 and chooses the penalty on 2023 using overall MAE. The 2024 and 2025 results are exploratory because those periods have already been examined. See the [80% experiment results](../models/monotone_80pct_experiment.json) for both error metrics and the number of teams above the cutoff.
+
+## Exploratory model with prior pick history
+
+Run `python src/models/train_pick_history_model.py` with NumPy installed. It keeps the nonnegative odds slopes at the 80% cutoff and learns one additional weight for a team's cumulative normalized Yahoo pick share in earlier usable weeks of the same season. The total starts at zero each season. The current week's share enters the history only after that week's inputs have been built.
+
+Prior pick share is a proxy for team usage across Yahoo entries. The model uses the observed history available from the audited data. It estimates popularity for the full weekly slate.
+
+The script fits on 2010–2022, selects regularization on 2023, and compares the result with the saved 80% model. The 2024 and 2025 results are exploratory because those seasons have already been examined. See the [pick-history experiment results](../models/pick_history_experiment.json) for the coefficients and both error metrics.
+
+## Fresh test on 2026 Weeks 1–9
+
+The 80% odds-only model and the pick-history model were frozen before scoring 2026. The original odds-only baseline was already fitted and was added later as a comparison on the same weeks. All nine completed weeks as of November 11, 2026 passed the existing audit, covering 136 games and 272 team-week rows. The pick-history model uses Yahoo shares from earlier 2026 weeks only. Each model keeps its own previously fitted odds slopes.
+
+| Model | Overall MAE (pp) | Top-three MAE (pp) |
+| --- | ---: | ---: |
+| Original odds-only | 1.7825 | 8.5267 |
+| 80% odds-only | 1.8122 | 8.9003 |
+| 80% with prior pick history | 1.4453 | 7.5531 |
+
+Run `python src/models/evaluate_fresh_2026.py` with NumPy installed to reproduce the result from the local CSV. The [results](../models/fresh_2026_weeks_01_09.json) record the model hashes and weekly scores. See the [weekly audit](../data/audits/weekly_audit_2026_weeks_01_09.csv) for coverage.
+
+[SurvivorGrid Yahoo pick shares](https://www.survivorgrid.com/picks/2026/1) · [nflverse games data](https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv)

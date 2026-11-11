@@ -138,6 +138,16 @@ Draw one winner per game using the two win probabilities derived from closing mo
 
 If every entry loses in a simulated week, end the trial, score it as zero, and count it as a trial with no survivors.
 
+### 20. Use The Odds API for live pregame moneylines
+
+For the live version, fetch current NFL moneylines from U.S. sportsbooks through The Odds API. Use pregame lines for the upcoming matchups and calculate win probabilities after removing the sportsbook margin. Use those probabilities for both safe-pick rankings and strategic recommendations.
+
+Fetch the slate once per scheduled refresh and share the saved snapshot across requests. Keep the API key on the server. Record the fetch time and available sportsbook update times so the team can track when odds changed and replay recommendations from saved snapshots.
+
+Use the free plan for the prototype. The planned schedule of roughly 20 shared refreshes per week is about 90 credits per month, within the plan's 500 monthly credits at the time of this decision. The historical course benchmark uses nflverse closing odds.
+
+[The Odds API NFL documentation](https://the-odds-api.com/sports/nfl-odds.html) · [Plans and usage](https://the-odds-api.com/#get-access)
+
 ### What the team still needs to resolve
 
 - **Verify the labels and row count.** Get the Phase One CSVs and `analysis.py`. Confirm where the pick percentages came from across the seasons, reconcile the report’s 8,350 integrated rows and 8,349 non-null targets with its statement about three dropped targets, and apply the seven-week exclusion to the modeling data. The public audit confirmed Cleveland’s missing target in 2011 Week 15. The final dataset count still needs to be verified.

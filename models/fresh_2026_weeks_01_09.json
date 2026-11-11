@@ -1,0 +1,155 @@
+{
+  "weeks": 9,
+  "rows": 272,
+  "season": 2026,
+  "first_week": 1,
+  "last_week": 9,
+  "data_file": "fresh_test_2026_weeks_01_09.csv",
+  "model_sha256": {
+    "odds_only_baseline": "cf9579a74dd574842476deceecad9880e1d032928add827e7f8decb64dc055d8",
+    "monotone_80pct": "30ec2f3af2822038504379c95e15d1bcf7a2313cdd96fb1506bbb05de03f810b",
+    "with_pick_history": "8c28011c28a8b11286a23c49411f13e6e7c105d604077985e44dcbbf4a57f5ee"
+  },
+  "aggregate": {
+    "odds_only_baseline": {
+      "overall_mae_pp": 1.782480315394707,
+      "top_three_mae_pp": 8.526689832822491
+    },
+    "monotone_80pct": {
+      "overall_mae_pp": 1.8121877270893618,
+      "top_three_mae_pp": 8.900268964982708
+    },
+    "with_pick_history": {
+      "overall_mae_pp": 1.445296475839124,
+      "top_three_mae_pp": 7.553126466285816
+    }
+  },
+  "weekly": {
+    "1": {
+      "odds_only_baseline": {
+        "overall_mae_pp": 1.3964185381787977,
+        "top_three_mae_pp": 6.224551477624985
+      },
+      "monotone_80pct": {
+        "overall_mae_pp": 1.1600865549640387,
+        "top_three_mae_pp": 4.491790034667926
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.0005087133032422,
+        "top_three_mae_pp": 3.3298249689565136
+      }
+    },
+    "2": {
+      "odds_only_baseline": {
+        "overall_mae_pp": 1.9328823647162232,
+        "top_three_mae_pp": 9.978762393155606
+      },
+      "monotone_80pct": {
+        "overall_mae_pp": 2.108593081532299,
+        "top_three_mae_pp": 10.792115381721047
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.7195329455798922,
+        "top_three_mae_pp": 8.76973357887715
+      }
+    },
+    "3": {
+      "odds_only_baseline": {
+        "overall_mae_pp": 1.6230331227328523,
+        "top_three_mae_pp": 10.026578942911444
+      },
+      "monotone_80pct": {
+        "overall_mae_pp": 1.6636183715355932,
+        "top_three_mae_pp": 10.627036477126639
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.2619928262698428,
+        "top_three_mae_pp": 8.940790377258724
+      }
+    },
+    "4": {
+      "odds_only_baseline": {
+        "overall_mae_pp": 1.9080114624202076,
+        "top_three_mae_pp": 11.760060531667534
+      },
+      "monotone_80pct": {
+        "overall_mae_pp": 1.9704686187248246,
+        "top_three_mae_pp": 12.415947458302886
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.3953656668745462,
+        "top_three_mae_pp": 8.67586790215834
+      }
+    },
+    "5": {
+      "odds_only_baseline": {
+        "overall_mae_pp": 2.5402603471153626,
+        "top_three_mae_pp": 12.32836263394271
+      },
+      "monotone_80pct": {
+        "overall_mae_pp": 2.3514376160487487,
+        "top_three_mae_pp": 11.233027542515638
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.7095495989068146,
+        "top_three_mae_pp": 7.81678801681482
+      }
+    },
+    "6": {
+      "odds_only_baseline": {
+        "overall_mae_pp": 2.045472049568391,
+        "top_three_mae_pp": 9.454351226953005
+      },
+      "monotone_80pct": {
+        "overall_mae_pp": 2.1794832780044957,
+        "top_three_mae_pp": 9.989792195650798
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 0.9143552243763565,
+        "top_three_mae_pp": 4.271505519817587
+      }
+    },
+    "7": {
+      "odds_only_baseline": {
+        "overall_mae_pp": 1.7550476423511099,
+        "top_three_mae_pp": 4.8795361096675025
+      },
+      "monotone_80pct": {
+        "overall_mae_pp": 1.8187639583512127,
+        "top_three_mae_pp": 6.197831459062177
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.974432535007829,
+        "top_three_mae_pp": 10.256259389020324
+      }
+    },
+    "8": {
+      "odds_only_baseline": {
+        "overall_mae_pp": 1.1587339258339846,
+        "top_three_mae_pp": 3.7456562326473732
+      },
+      "monotone_80pct": {
+        "overall_mae_pp": 1.4192003432514095,
+        "top_three_mae_pp": 5.988240655518541
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.1411216793778898,
+        "top_three_mae_pp": 3.0112887127019707
+      }
+    },
+    "9": {
+      "odds_only_baseline": {
+        "overall_mae_pp": 1.6745559486421098,
+        "top_three_mae_pp": 8.342348946832251
+      },
+      "monotone_80pct": {
+        "overall_mae_pp": 1.6598289667209494,
+        "top_three_mae_pp": 8.36663948027872
+      },
+      "with_pick_history": {
+        "overall_mae_pp": 1.897329477027283,
+        "top_three_mae_pp": 12.906079730966917
+      }
+    }
+  }
+}
