@@ -1,0 +1,4 @@
+numpy>=1.26
+
+# Optional. Only the Railway loader and the --railway flag need Psycopg.
+# Install it with: python -m pip install "psycopg[binary]>=3.1"

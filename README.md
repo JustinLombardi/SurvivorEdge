@@ -13,6 +13,14 @@ SurvivorEdge predicts weekly NFL survivor pick shares and uses a one-week simula
 | `notebooks/` | Held-out demo and results. |
 | `docs/` | Project decisions and scope. |
 
+Use Python 3.12 or later. Install the dependencies from the repository root.
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+NumPy is the only required package. The Railway loader and the `--railway` flag also need Psycopg, as described in the [database guide](docs/database.md).
+
 Run the Week 8 join from the repository root.
 
 ```powershell
