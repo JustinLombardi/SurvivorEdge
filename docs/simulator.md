@@ -6,7 +6,7 @@ Run the 2024 Week 8 closing-odds demo from the repository root with NumPy instal
 python src/simulation/run_survivor.py demo --pool-size 25 --used BUF KC NYJ SF CHI PHI WAS
 ```
 
-Pool size includes the entrant. The demo uses the supplied used-team list to filter the entrant's options. The default list is one example of seven teams an entrant could have used to survive Weeks 1–7. The two opponent models use the same slate, simulated game results, and random draws for opponent picks. The output shows two safe picks, a best-edge pick, and a biggest-return underdog for each model. The biggest-return pick only considers underdogs that win at least 30% of the simulated trials, and each candidate reports its `simulated_win_rate`.
+Pool size includes the entrant. The demo uses the supplied used-team list to filter the entrant's options. The default list is one example of seven teams an entrant could have used to survive Weeks 1–7. The two opponent models use the same slate, simulated game results, and random draws for opponent picks. The output shows two safe picks, a best-edge pick, and a biggest-return underdog for each model. The biggest-return pick only considers underdogs with at least a 30% win probability from closing odds. Each candidate also reports its `simulated_win_rate`.
 
 Run the 2026 recommendation benchmark:
 

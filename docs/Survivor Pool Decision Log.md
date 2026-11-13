@@ -88,7 +88,7 @@ Show these recommendations side by side:
 
 - **Two safe picks.** Show up to two eligible teams with the highest estimated game win probabilities.
 - **Best-edge pick.** Among eligible teams whose estimated game win probability is within 10 percentage points of the safest pick, show the team with the highest strategic score. For example, if the safest pick is at 80%, teams at 70% or higher qualify. The safest pick can also earn the best-edge label.
-- **Biggest-return pick.** Among eligible teams with an estimated win probability below 50%, show the one with the highest average share of the remaining pool in trials where it wins. This measures the payoff if the upset happens. If no eligible underdog has a simulated win, mark this option unavailable. Section 21 adds a minimum simulated win rate.
+- **Biggest-return pick.** Among eligible teams with an estimated win probability below 50%, show the one with the highest average share of the remaining pool in trials where it wins. This measures the payoff if the upset happens. If no eligible underdog has a simulated win, mark this option unavailable. Section 21 adds a minimum win probability.
 
 For each recommendation, show the estimated game win probability, the strategic score across all trials, and the average number of opponents remaining when the pick wins. Also show the biggest-return pick’s average share of the remaining pool when it wins so readers can see why it was selected.
 
@@ -148,13 +148,15 @@ Use the free plan for the prototype. The planned schedule of roughly 20 shared r
 
 [The Odds API NFL documentation](https://the-odds-api.com/sports/nfl-odds.html) · [Plans and usage](https://the-odds-api.com/#get-access)
 
-### 21. Require the biggest-return pick to win at least 30% of simulated trials
+### 21. Require the biggest-return pick to have at least a 30% win probability
 
-An underdog qualifies for the biggest-return pick only if it wins at least 30% of the simulated trials. Among qualifying underdogs, the pick is still the team with the highest average share of the remaining pool when it wins. If no eligible underdog reaches 30%, mark this option unavailable.
+An underdog qualifies for the biggest-return pick only if its estimated game win probability from closing odds is at least 30%. Among qualifying underdogs, the pick is still the team with the highest average share of the remaining pool when it wins. If no eligible underdog reaches 30%, mark this option unavailable.
 
-Without this floor, the pick favored the largest long shots. On the 2024 test season with 25 entries, the selected underdog won 18% of trials on average and as little as 7%, and its strategic score averaged 35% of the best eligible pick's score. With the 30% floor, the selected underdog won 32% of trials on average and its strategic score rose to 46% of the best pick's score. An underdog qualified in all 18 weeks.
+Without this floor, the pick favored the largest long shots. On the 2024 test season with 25 entries, the selected underdog won 18% of trials on average and as little as 7%, and its strategic score averaged 35% of the best eligible pick's score. With the 30% floor, the selected underdog had a 32% win probability on average and its strategic score rose to 46% of the best pick's score. An underdog qualified in all 18 weeks.
 
-Run every simulation with exactly 100,000 trials per week. All saved demo and benchmark results use that count, and a fixed count keeps the win-rate floor and each pick's average payoff based on enough winning trials. Report each candidate's simulated win rate alongside its game win probability.
+Run every simulation with exactly 100,000 trials per week. All saved demo and benchmark results use that count, and at that count every qualifying underdog has about 30,000 or more winning trials behind its average payoff. Report each candidate's simulated win rate alongside its game win probability.
+
+Apply the floor to the odds-based win probability, not the simulated win rate. The simulated rate is the same probability plus random noise, so a team near 30% could qualify under one seed and miss under another. In 2024 Week 8, the Giants had a 29.98% win probability. Across 40 seeds, their simulated win rate reached 30% in 19 runs, and the biggest-return pick switched between the Giants and Dallas. With the odds-based floor, the set of qualifying underdogs is the same for every seed. Across the same 40 seeds, the odds-only model picked Dallas 39 times and the pick-history model picked Arizona 39 times. The remaining run for each model came from a close payoff ranking between qualifying teams, not from the floor.
 
 ### What the team still needs to resolve
 

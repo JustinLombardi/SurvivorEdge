@@ -53,14 +53,14 @@
         "no_survivor_trials": 1
       },
       "biggest_return": {
-        "team": "NYG",
-        "win_probability": 0.299837925445705,
-        "predicted_pick_share": 0.0002624049249116085,
-        "simulated_win_rate": 0.30037,
-        "strategic_score": 0.017082192683183166,
-        "return_if_win": 0.05687050199148772,
-        "opponents_remaining_if_win": 17.720611246129774,
-        "no_survivor_trials": 0
+        "team": "DAL",
+        "win_probability": 0.3249687530045188,
+        "predicted_pick_share": 0.00036317250568183916,
+        "simulated_win_rate": 0.32617,
+        "strategic_score": 0.01826393275064961,
+        "return_if_win": 0.05599513367461635,
+        "opponents_remaining_if_win": 17.980623601189563,
+        "no_survivor_trials": 1
       }
     },
     "pick_history": {
@@ -97,14 +97,14 @@
         "no_survivor_trials": 10
       },
       "biggest_return": {
-        "team": "NYG",
-        "win_probability": 0.299837925445705,
-        "predicted_pick_share": 0.00017929376091074163,
-        "simulated_win_rate": 0.30037,
-        "strategic_score": 0.016968625558357524,
-        "return_if_win": 0.05649241122068624,
-        "opponents_remaining_if_win": 18.359922761926956,
-        "no_survivor_trials": 5
+        "team": "ARI",
+        "win_probability": 0.3630958183058778,
+        "predicted_pick_share": 0.00043126511760771937,
+        "simulated_win_rate": 0.36236,
+        "strategic_score": 0.019883926540427612,
+        "return_if_win": 0.05487340363292751,
+        "opponents_remaining_if_win": 18.841676785517166,
+        "no_survivor_trials": 2
       }
     }
   }

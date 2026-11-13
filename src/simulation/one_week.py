@@ -7,8 +7,9 @@ import numpy as np
 
 # Every saved result uses 100,000 trials per week, so the count is fixed.
 TRIALS = 100_000
-# A biggest-return pick must win at least this share of the simulated trials.
-MIN_UPSET_WIN_RATE = 0.30
+# A biggest-return pick needs at least this odds-based win probability. Using the
+# odds instead of the simulated win rate keeps the cutoff free of simulation noise.
+MIN_UPSET_WIN_PROBABILITY = 0.30
 
 
 def draw_week(game_ids, probabilities, pool_size, seed):
@@ -70,7 +71,7 @@ def rank_picks(teams, probabilities, pick_shares, winners, opponent_draws, used_
     # Rank underdogs by payout only if the upset happens often enough to back it.
     biggest_return = max(
         (row for row in candidates
-         if row["win_probability"] < 0.5 and row["simulated_win_rate"] >= MIN_UPSET_WIN_RATE),
+         if MIN_UPSET_WIN_PROBABILITY <= row["win_probability"] < 0.5),
         key=lambda row: row["return_if_win"], default=None,
     )
     return {"safe_picks": candidates[:2], "best_edge": best_edge, "biggest_return": biggest_return}
