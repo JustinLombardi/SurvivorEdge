@@ -18,6 +18,14 @@ Each of the nine weeks is an independent example with 25 entries and an empty us
 
 After selection, the benchmark measures wins against actual results. To estimate the score after those results, it uses the actual Yahoo share on winning teams as each opponent's chance of survival. A winning pick earns the expected value of 1 divided by the number of survivors, including the entrant, under that assumption. A losing pick earns zero. This is a comparison of independent weekly decisions in an example pool. The realized score estimates the size of the remaining field using Yahoo data.
 
+Print all four recommendations (safest, second safest, best edge, and riskiest) for each 2026 week, with each pick's actual result:
+
+```powershell
+python src/simulation/picks_2026.py --pool-size 25
+```
+
+Like the benchmark, each week is independent with no used teams. Add `--week N` to show one week, `--seed` to change the simulation seed, or `--output PATH` to save the full results as JSON.
+
 The [2026 results](../models/survivor_benchmark_2026_weeks_01_09.json) include each selection and score. The [Week 8 demo](../models/survivor_demo_2024_week_08.json) includes each recommendation's win probability, predicted share, and simulated payoff. Add `--output PATH` to either command to save its JSON output. Use `--seed` to check sensitivity to the simulation. The trial count is fixed at 100,000.
 
 The [runnable demo notebook](../notebooks/SurvivorEdge_Demo.ipynb) combines the model comparisons, editable Week 8 pool inputs, and the 2026 benchmark.

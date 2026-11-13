@@ -48,6 +48,27 @@ def recommendations(key, weeks, games, model_slates, models, args, used):
     }
 
 
+def load_models():
+    """Load both frozen opponent models and their SHA-256 file hashes."""
+    odds, odds_hash = load_weights(ROOT / "models/monotone_80pct_experiment.json", WEIGHT_NAMES[:2])
+    history, history_hash = load_weights(ROOT / "models/pick_history_experiment.json", WEIGHT_NAMES)
+    return {"odds_only": odds, "pick_history": history}, {"odds_only": odds_hash, "pick_history": history_hash}
+
+
+def model_slates_for(weeks):
+    return {"odds_only": bend(weeks), "pick_history": with_pick_history(weeks)}
+
+
+def load_winners_2026():
+    """Return (week, team) for every 2026 game winner. Ties have no winner."""
+    winners = set()
+    for game in read_csv(ROOT / "data/raw/nflverse_2026_weeks_01_09.csv"):
+        away, home = int(game["away_score"]), int(game["home_score"])
+        if away != home:
+            winners.add((int(game["week"]), game["away_team"] if away > home else game["home_team"]))
+    return winners
+
+
 def benchmark(weeks, games, model_slates, models, args):
     # Make every selection before reading the actual game outcomes.
     picks = {}
@@ -58,12 +79,7 @@ def benchmark(weeks, games, model_slates, models, args):
             **{label: result["best_edge"]["team"] for label, result in options.items()},
         }
 
-    winners = set()
-    for game in read_csv(ROOT / "data/raw/nflverse_2026_weeks_01_09.csv"):
-        away, home = int(game["away_score"]), int(game["home_score"])
-        if away != home:
-            winners.add((int(game["week"]), game["away_team"] if away > home else game["home_team"]))
-
+    winners = load_winners_2026()
     weekly = []
     for key, selected in picks.items():
         _, week = key
@@ -105,16 +121,14 @@ def main():
     if args.mode == "benchmark" and args.used is not None:
         parser.error("--used applies to the demo. The benchmark makes independent weekly picks.")
 
-    odds, odds_hash = load_weights(ROOT / "models/monotone_80pct_experiment.json", WEIGHT_NAMES[:2])
-    history, history_hash = load_weights(ROOT / "models/pick_history_experiment.json", WEIGHT_NAMES)
-    models = {"odds_only": odds, "pick_history": history}
+    models, hashes = load_models()
     file = ("features/test_2024_features.csv" if args.mode == "demo"
             else "test/fresh_test_2026_weeks_01_09.csv")
     weeks, games = load_slates(ROOT / "data/processed" / file)
-    model_slates = {"odds_only": bend(weeks), "pick_history": with_pick_history(weeks)}
+    model_slates = model_slates_for(weeks)
     report = {
         "mode": args.mode, "pool_size": args.pool_size, "trials_per_week": TRIALS,
-        "seed": args.seed, "model_sha256": {"odds_only": odds_hash, "pick_history": history_hash},
+        "seed": args.seed, "model_sha256": hashes,
     }
     if args.mode == "demo":
         used = list(DEMO_USED) if args.used is None else args.used
