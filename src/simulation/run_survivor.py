@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
-from one_week import draw_week, rank_picks, realized_score
+from one_week import TRIALS, draw_week, rank_picks, realized_score
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,7 +39,7 @@ def load_slates(path):
 def recommendations(key, weeks, games, model_slates, models, args, used):
     teams, inputs, _ = zip(*weeks[key])
     probabilities = [values[0] for values in inputs]
-    winners, draws = draw_week(games[key], probabilities, args.pool_size, args.trials, args.seed + key[1])
+    winners, draws = draw_week(games[key], probabilities, args.pool_size, args.seed + key[1])
     return {
         label: rank_picks(teams, probabilities,
                           predict_week([row[1] for row in model_slates[label][key]], weights),
@@ -99,7 +99,6 @@ def main():
     parser.add_argument("mode", choices=("demo", "benchmark"))
     parser.add_argument("--pool-size", type=int, default=25, help="Entries still alive, including yours.")
     parser.add_argument("--used", nargs="*", type=str.upper, help="Teams already used in the demo.")
-    parser.add_argument("--trials", type=int, default=100_000)
     parser.add_argument("--seed", type=int, default=333)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -114,7 +113,7 @@ def main():
     weeks, games = load_slates(ROOT / "data/processed" / file)
     model_slates = {"odds_only": bend(weeks), "pick_history": with_pick_history(weeks)}
     report = {
-        "mode": args.mode, "pool_size": args.pool_size, "trials_per_week": args.trials,
+        "mode": args.mode, "pool_size": args.pool_size, "trials_per_week": TRIALS,
         "seed": args.seed, "model_sha256": {"odds_only": odds_hash, "pick_history": history_hash},
     }
     if args.mode == "demo":

@@ -88,7 +88,7 @@ Show these recommendations side by side:
 
 - **Two safe picks.** Show up to two eligible teams with the highest estimated game win probabilities.
 - **Best-edge pick.** Among eligible teams whose estimated game win probability is within 10 percentage points of the safest pick, show the team with the highest strategic score. For example, if the safest pick is at 80%, teams at 70% or higher qualify. The safest pick can also earn the best-edge label.
-- **Biggest-return pick.** Among eligible teams with an estimated win probability below 50%, show the one with the highest average share of the remaining pool in trials where it wins. This measures the payoff if the upset happens. If no eligible underdog has a simulated win, mark this option unavailable.
+- **Biggest-return pick.** Among eligible teams with an estimated win probability below 50%, show the one with the highest average share of the remaining pool in trials where it wins. This measures the payoff if the upset happens. If no eligible underdog has a simulated win, mark this option unavailable. Section 21 adds a minimum simulated win rate.
 
 For each recommendation, show the estimated game win probability, the strategic score across all trials, and the average number of opponents remaining when the pick wins. Also show the biggest-return pick’s average share of the remaining pool when it wins so readers can see why it was selected.
 
@@ -147,6 +147,14 @@ Fetch the slate once per scheduled refresh and share the saved snapshot across r
 Use the free plan for the prototype. The planned schedule of roughly 20 shared refreshes per week is about 90 credits per month, within the plan's 500 monthly credits at the time of this decision. The historical course benchmark uses nflverse closing odds.
 
 [The Odds API NFL documentation](https://the-odds-api.com/sports/nfl-odds.html) · [Plans and usage](https://the-odds-api.com/#get-access)
+
+### 21. Require the biggest-return pick to win at least 30% of simulated trials
+
+An underdog qualifies for the biggest-return pick only if it wins at least 30% of the simulated trials. Among qualifying underdogs, the pick is still the team with the highest average share of the remaining pool when it wins. If no eligible underdog reaches 30%, mark this option unavailable.
+
+Without this floor, the pick favored the largest long shots. On the 2024 test season with 25 entries, the selected underdog won 18% of trials on average and as little as 7%, and its strategic score averaged 35% of the best eligible pick's score. With the 30% floor, the selected underdog won 32% of trials on average and its strategic score rose to 46% of the best pick's score. An underdog qualified in all 18 weeks.
+
+Run every simulation with exactly 100,000 trials per week. All saved demo and benchmark results use that count, and a fixed count keeps the win-rate floor and each pick's average payoff based on enough winning trials. Report each candidate's simulated win rate alongside its game win probability.
 
 ### What the team still needs to resolve
 
