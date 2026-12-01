@@ -94,8 +94,8 @@ def main():
     output = args.output or args.models_dir / "fresh_2026_weeks_01_09.json"
     save(output, report)
     for label, metrics in report["aggregate"].items():
-        print(f"{label}: overall {metrics['overall_mae_pp']:.4f} pp, "
-              f"top three {metrics['top_three_mae_pp']:.4f} pp")
+        print(f"{label}: overall RMSE {metrics['overall_rmse_pp']:.4f} pp, "
+              f"top three RMSE {metrics['top_three_rmse_pp']:.4f} pp")
     print(output)
 
 

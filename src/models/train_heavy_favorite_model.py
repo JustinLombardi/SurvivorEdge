@@ -65,6 +65,7 @@ def main():
             "iterations": iterations,
             **metrics,
         })
+    # Regularization was chosen by 2023 overall MAE before the switch to RMSE. Keep it so the fitted models stay frozen.
     selected = min(candidates, key=lambda candidate: candidate["overall_mae_pp"])
     weights = [selected["win_probability_weight"], selected["above_threshold_weight"]]
     artifact = {
@@ -89,10 +90,10 @@ def main():
     save(output, artifact)
     print(f"Selected {selected['setting']} penalty. Additional slope: {weights[1]:.4f}")
     for label, result in [("2023 tuning", artifact["tuning"]), *artifact["exploratory_test"].items()]:
-        baseline_mae = result["baseline"]["overall_mae_pp"]
-        favorite_mae = result["heavy_favorite"]["overall_mae_pp"]
+        baseline_rmse = result["baseline"]["overall_rmse_pp"]
+        favorite_rmse = result["heavy_favorite"]["overall_rmse_pp"]
         print(f"{label}: {result['teams_above_90pct']} teams above 90%, "
-              f"baseline MAE {baseline_mae:.4f}, heavy-favorite MAE {favorite_mae:.4f} pp")
+              f"baseline RMSE {baseline_rmse:.4f}, heavy-favorite RMSE {favorite_rmse:.4f} pp")
     print(output)
 
 

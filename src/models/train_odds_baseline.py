@@ -108,7 +108,10 @@ def evaluate(weeks, weight, predict=predict_week):
         # Input is sorted by team code, which breaks ties at the top-three cutoff.
         top_indices = sorted(range(len(slate)), key=observed.__getitem__, reverse=True)[:3]
         top_errors.extend(week_errors[i] for i in top_indices)
+    # RMSE is the primary metric. MAE is kept as a secondary, easier-to-read error.
     return {
+        "overall_rmse_pp": math.sqrt(math.fsum(e * e for e in errors) / len(errors)),
+        "top_three_rmse_pp": math.sqrt(math.fsum(e * e for e in top_errors) / len(top_errors)),
         "overall_mae_pp": math.fsum(errors) / len(errors),
         "top_three_mae_pp": math.fsum(top_errors) / len(top_errors),
     }
@@ -127,8 +130,9 @@ def main():
         weight = fit_weight(weeks["training"], penalty)
         metrics = evaluate(weeks["tuning"], weight)
         candidates.append({"setting": label, "l2_strength": penalty, "weight": weight, **metrics})
-        print(f"{label:8s} weight={weight:.6f}  2023 MAE={metrics['overall_mae_pp']:.6f} pp")
+        print(f"{label:8s} weight={weight:.6f}  2023 RMSE={metrics['overall_rmse_pp']:.6f} pp")
 
+    # Regularization was chosen by 2023 overall MAE before the switch to RMSE. Keep it so the fitted models stay frozen.
     selected = min(candidates, key=lambda model: model["overall_mae_pp"])
     result = {
         "model": "odds_only_conditional_logit",

@@ -18,6 +18,8 @@
     "setting": "none",
     "l2_strength": 0.0,
     "weight": 11.505128953567763,
+    "overall_rmse_pp": 5.74850184885036,
+    "top_three_rmse_pp": 14.704919081747322,
     "overall_mae_pp": 2.378666917952133,
     "top_three_mae_pp": 11.464467811063905
   },
@@ -26,6 +28,8 @@
       "setting": "none",
       "l2_strength": 0.0,
       "weight": 11.505128953567763,
+      "overall_rmse_pp": 5.74850184885036,
+      "top_three_rmse_pp": 14.704919081747322,
       "overall_mae_pp": 2.378666917952133,
       "top_three_mae_pp": 11.464467811063905
     },
@@ -33,6 +37,8 @@
       "setting": "light",
       "l2_strength": 0.0001,
       "weight": 11.378488430085909,
+      "overall_rmse_pp": 5.724192337790026,
+      "top_three_rmse_pp": 14.669548146811477,
       "overall_mae_pp": 2.379346130010881,
       "top_three_mae_pp": 11.44024950261341
     },
@@ -40,6 +46,8 @@
       "setting": "moderate",
       "l2_strength": 0.001,
       "weight": 10.421928722650321,
+      "overall_rmse_pp": 5.573345057546444,
+      "top_three_rmse_pp": 14.52571349254193,
       "overall_mae_pp": 2.404783480001469,
       "top_three_mae_pp": 11.383930960302836
     }
