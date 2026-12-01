@@ -54,7 +54,7 @@ Keep the 2024 Week 8 demo as an example from the test set. Use the full eligible
 
 ## Run the odds-only baseline
 
-From the repository root, run:
+From the `codex_model` folder, run:
 
 ```powershell
 python src/models/train_odds_baseline.py
@@ -66,7 +66,7 @@ The baseline uses win probability as a fraction from 0 to 1. It tries L2 strengt
 
 ## Run the expanded model and held-out comparison
 
-With NumPy installed, run from the repository root:
+With NumPy installed, run from the `codex_model` folder:
 
 ```powershell
 python src/models/train_expanded_model.py
