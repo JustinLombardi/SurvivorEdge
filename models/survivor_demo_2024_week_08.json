@@ -4,8 +4,8 @@
   "trials_per_week": 100000,
   "seed": 333,
   "model_sha256": {
-    "odds_only": "30ec2f3af2822038504379c95e15d1bcf7a2313cdd96fb1506bbb05de03f810b",
-    "pick_history": "8c28011c28a8b11286a23c49411f13e6e7c105d604077985e44dcbbf4a57f5ee"
+    "odds_only": "6c2f60e045c85eb5109c34cc7174845e6102e9debc5188ad67f7929c166c3081",
+    "pick_history": "d38ed379b32fc9e045503c1bc6f51dbc5dc5ef9f1c880f4e1f93861cadc85f1d"
   },
   "season": 2024,
   "week": 8,
@@ -24,7 +24,8 @@
         {
           "team": "DET",
           "win_probability": 0.8524590163934427,
-          "predicted_pick_share": 0.22176543674655408,
+          "predicted_pick_share": 0.22176543674655383,
+          "simulated_win_rate": 0.85199,
           "strategic_score": 0.04345739359054968,
           "return_if_win": 0.05100692917821768,
           "opponents_remaining_if_win": 19.31009753635606,
@@ -33,9 +34,10 @@
         {
           "team": "DEN",
           "win_probability": 0.8465011286681716,
-          "predicted_pick_share": 0.2150330155894663,
-          "strategic_score": 0.04308740825962524,
-          "return_if_win": 0.05099282608805667,
+          "predicted_pick_share": 0.21503301558946644,
+          "simulated_win_rate": 0.84497,
+          "strategic_score": 0.04308740825962525,
+          "return_if_win": 0.05099282608805666,
           "opponents_remaining_if_win": 19.320697776252413,
           "no_survivor_trials": 1
         }
@@ -43,20 +45,22 @@
       "best_edge": {
         "team": "DET",
         "win_probability": 0.8524590163934427,
-        "predicted_pick_share": 0.22176543674655408,
+        "predicted_pick_share": 0.22176543674655383,
+        "simulated_win_rate": 0.85199,
         "strategic_score": 0.04345739359054968,
         "return_if_win": 0.05100692917821768,
         "opponents_remaining_if_win": 19.31009753635606,
         "no_survivor_trials": 1
       },
       "biggest_return": {
-        "team": "TEN",
-        "win_probability": 0.1475409836065574,
-        "predicted_pick_share": 3.6612928017904975e-05,
-        "strategic_score": 0.01076253862371345,
-        "return_if_win": 0.07271494239384804,
-        "opponents_remaining_if_win": 13.95615161137761,
-        "no_survivor_trials": 0
+        "team": "DAL",
+        "win_probability": 0.3249687530045188,
+        "predicted_pick_share": 0.00036317250568183916,
+        "simulated_win_rate": 0.32617,
+        "strategic_score": 0.01826393275064961,
+        "return_if_win": 0.05599513367461635,
+        "opponents_remaining_if_win": 17.980623601189563,
+        "no_survivor_trials": 1
       }
     },
     "pick_history": {
@@ -64,17 +68,19 @@
         {
           "team": "DET",
           "win_probability": 0.8524590163934427,
-          "predicted_pick_share": 0.28973505297044405,
+          "predicted_pick_share": 0.28973505297044444,
+          "simulated_win_rate": 0.85199,
           "strategic_score": 0.04188594165386295,
-          "return_if_win": 0.04916248037402195,
+          "return_if_win": 0.04916248037402193,
           "opponents_remaining_if_win": 20.16859352809305,
           "no_survivor_trials": 10
         },
         {
           "team": "DEN",
           "win_probability": 0.8465011286681716,
-          "predicted_pick_share": 0.3055934960297866,
-          "strategic_score": 0.041138676622098386,
+          "predicted_pick_share": 0.3055934960297864,
+          "simulated_win_rate": 0.84497,
+          "strategic_score": 0.04113867662209837,
           "return_if_win": 0.048686552921521915,
           "opponents_remaining_if_win": 20.278329408144668,
           "no_survivor_trials": 10
@@ -83,20 +89,22 @@
       "best_edge": {
         "team": "DET",
         "win_probability": 0.8524590163934427,
-        "predicted_pick_share": 0.28973505297044405,
+        "predicted_pick_share": 0.28973505297044444,
+        "simulated_win_rate": 0.85199,
         "strategic_score": 0.04188594165386295,
-        "return_if_win": 0.04916248037402195,
+        "return_if_win": 0.04916248037402193,
         "opponents_remaining_if_win": 20.16859352809305,
         "no_survivor_trials": 10
       },
       "biggest_return": {
-        "team": "CAR",
-        "win_probability": 0.15349887133182846,
-        "predicted_pick_share": 2.25412486896008e-05,
-        "strategic_score": 0.012673678194427504,
-        "return_if_win": 0.08174984322019935,
-        "opponents_remaining_if_win": 12.894794555892409,
-        "no_survivor_trials": 0
+        "team": "ARI",
+        "win_probability": 0.3630958183058778,
+        "predicted_pick_share": 0.00043126511760771937,
+        "simulated_win_rate": 0.36236,
+        "strategic_score": 0.019883926540427612,
+        "return_if_win": 0.05487340363292751,
+        "opponents_remaining_if_win": 18.841676785517166,
+        "no_survivor_trials": 2
       }
     }
   }

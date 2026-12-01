@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
-from one_week import draw_week, rank_picks, realized_score
+from one_week import TRIALS, draw_week, rank_picks, realized_score
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,13 +39,34 @@ def load_slates(path):
 def recommendations(key, weeks, games, model_slates, models, args, used):
     teams, inputs, _ = zip(*weeks[key])
     probabilities = [values[0] for values in inputs]
-    winners, draws = draw_week(games[key], probabilities, args.pool_size, args.trials, args.seed + key[1])
+    winners, draws = draw_week(games[key], probabilities, args.pool_size, args.seed + key[1])
     return {
         label: rank_picks(teams, probabilities,
                           predict_week([row[1] for row in model_slates[label][key]], weights),
                           winners, draws, used)
         for label, weights in models.items()
     }
+
+
+def load_models():
+    """Load both frozen opponent models and their SHA-256 file hashes."""
+    odds, odds_hash = load_weights(ROOT / "models/monotone_80pct_experiment.json", WEIGHT_NAMES[:2])
+    history, history_hash = load_weights(ROOT / "models/pick_history_experiment.json", WEIGHT_NAMES)
+    return {"odds_only": odds, "pick_history": history}, {"odds_only": odds_hash, "pick_history": history_hash}
+
+
+def model_slates_for(weeks):
+    return {"odds_only": bend(weeks), "pick_history": with_pick_history(weeks)}
+
+
+def load_winners_2026():
+    """Return (week, team) for every 2026 game winner. Ties have no winner."""
+    winners = set()
+    for game in read_csv(ROOT / "data/raw/nflverse_2026_weeks_01_09.csv"):
+        away, home = int(game["away_score"]), int(game["home_score"])
+        if away != home:
+            winners.add((int(game["week"]), game["away_team"] if away > home else game["home_team"]))
+    return winners
 
 
 def benchmark(weeks, games, model_slates, models, args):
@@ -58,12 +79,7 @@ def benchmark(weeks, games, model_slates, models, args):
             **{label: result["best_edge"]["team"] for label, result in options.items()},
         }
 
-    winners = set()
-    for game in read_csv(ROOT / "data/raw/nflverse_2026_weeks_01_09.csv"):
-        away, home = int(game["away_score"]), int(game["home_score"])
-        if away != home:
-            winners.add((int(game["week"]), game["away_team"] if away > home else game["home_team"]))
-
+    winners = load_winners_2026()
     weekly = []
     for key, selected in picks.items():
         _, week = key
@@ -99,23 +115,20 @@ def main():
     parser.add_argument("mode", choices=("demo", "benchmark"))
     parser.add_argument("--pool-size", type=int, default=25, help="Entries still alive, including yours.")
     parser.add_argument("--used", nargs="*", type=str.upper, help="Teams already used in the demo.")
-    parser.add_argument("--trials", type=int, default=100_000)
     parser.add_argument("--seed", type=int, default=333)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.mode == "benchmark" and args.used is not None:
         parser.error("--used applies to the demo. The benchmark makes independent weekly picks.")
 
-    odds, odds_hash = load_weights(ROOT / "models/monotone_80pct_experiment.json", WEIGHT_NAMES[:2])
-    history, history_hash = load_weights(ROOT / "models/pick_history_experiment.json", WEIGHT_NAMES)
-    models = {"odds_only": odds, "pick_history": history}
+    models, hashes = load_models()
     file = ("features/test_2024_features.csv" if args.mode == "demo"
             else "test/fresh_test_2026_weeks_01_09.csv")
     weeks, games = load_slates(ROOT / "data/processed" / file)
-    model_slates = {"odds_only": bend(weeks), "pick_history": with_pick_history(weeks)}
+    model_slates = model_slates_for(weeks)
     report = {
-        "mode": args.mode, "pool_size": args.pool_size, "trials_per_week": args.trials,
-        "seed": args.seed, "model_sha256": {"odds_only": odds_hash, "pick_history": history_hash},
+        "mode": args.mode, "pool_size": args.pool_size, "trials_per_week": TRIALS,
+        "seed": args.seed, "model_sha256": hashes,
     }
     if args.mode == "demo":
         used = list(DEMO_USED) if args.used is None else args.used

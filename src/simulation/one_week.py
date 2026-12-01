@@ -5,10 +5,18 @@ import math
 import numpy as np
 
 
-def draw_week(game_ids, probabilities, pool_size, trials, seed):
+# Every saved result uses 100,000 trials per week, so the count is fixed.
+TRIALS = 100_000
+# A biggest-return pick needs at least this odds-based win probability. Using the
+# odds instead of the simulated win rate keeps the cutoff free of simulation noise.
+MIN_UPSET_WIN_PROBABILITY = 0.30
+
+
+def draw_week(game_ids, probabilities, pool_size, seed):
     """Draw game winners and uniform random values for every opponent pick."""
-    if pool_size < 1 or trials < 1:
-        raise ValueError("Pool size and trial count must be positive.")
+    if pool_size < 1:
+        raise ValueError("Pool size must be positive.")
+    trials = TRIALS
     games = {}
     for index, game_id in enumerate(game_ids):
         games.setdefault(game_id, []).append(index)
@@ -49,6 +57,7 @@ def rank_picks(teams, probabilities, pick_shares, winners, opponent_draws, used_
             "team": teams[index],
             "win_probability": float(probabilities[index]),
             "predicted_pick_share": float(shares[index]),
+            "simulated_win_rate": float(wins.mean()),
             "strategic_score": float(np.mean(wins * payoff)),
             "return_if_win": conditional,
             "opponents_remaining_if_win": float(remaining[wins].mean()) if wins.any() else None,
@@ -59,8 +68,10 @@ def rank_picks(teams, probabilities, pick_shares, winners, opponent_draws, used_
     floor = candidates[0]["win_probability"] - 0.10
     best_edge = max((row for row in candidates if row["win_probability"] >= floor - 1e-12),
                     key=lambda row: row["strategic_score"])
+    # Rank underdogs by payout only if the upset happens often enough to back it.
     biggest_return = max(
-        (row for row in candidates if row["win_probability"] < 0.5 and row["return_if_win"] is not None),
+        (row for row in candidates
+         if MIN_UPSET_WIN_PROBABILITY <= row["win_probability"] < 0.5),
         key=lambda row: row["return_if_win"], default=None,
     )
     return {"safe_picks": candidates[:2], "best_edge": best_edge, "biggest_return": biggest_return}
