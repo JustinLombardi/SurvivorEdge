@@ -16,10 +16,14 @@
     "rows": 544,
     "teams_above_90pct": 1,
     "baseline": {
+      "overall_rmse_pp": 5.74850184885036,
+      "top_three_rmse_pp": 14.704919081747322,
       "overall_mae_pp": 2.378666917952133,
       "top_three_mae_pp": 11.464467811063905
     },
     "heavy_favorite": {
+      "overall_rmse_pp": 5.735431384262029,
+      "top_three_rmse_pp": 14.589872304332527,
       "overall_mae_pp": 2.371993669442766,
       "top_three_mae_pp": 11.374483082651327
     }
@@ -30,6 +34,8 @@
     "win_probability_weight": 11.617614124034315,
     "above_threshold_weight": -15.925323590969262,
     "iterations": 8,
+    "overall_rmse_pp": 5.735431384262029,
+    "top_three_rmse_pp": 14.589872304332527,
     "overall_mae_pp": 2.371993669442766,
     "top_three_mae_pp": 11.374483082651327
   },
@@ -40,6 +46,8 @@
       "win_probability_weight": 11.617614124034315,
       "above_threshold_weight": -15.925323590969262,
       "iterations": 8,
+      "overall_rmse_pp": 5.735431384262029,
+      "top_three_rmse_pp": 14.589872304332527,
       "overall_mae_pp": 2.371993669442766,
       "top_three_mae_pp": 11.374483082651327
     },
@@ -49,6 +57,8 @@
       "win_probability_weight": 11.480368428358615,
       "above_threshold_weight": -14.732101294792294,
       "iterations": 10,
+      "overall_rmse_pp": 5.711879480980969,
+      "top_three_rmse_pp": 14.563354223557575,
       "overall_mae_pp": 2.3725889554234776,
       "top_three_mae_pp": 11.352180765693756
     },
@@ -58,6 +68,8 @@
       "win_probability_weight": 10.463851907135396,
       "above_threshold_weight": -7.14238039356059,
       "iterations": 5,
+      "overall_rmse_pp": 5.567787420696784,
+      "top_three_rmse_pp": 14.48000020870068,
       "overall_mae_pp": 2.4007504970918023,
       "top_three_mae_pp": 11.330010429921868
     }
@@ -68,10 +80,14 @@
       "rows": 544,
       "teams_above_90pct": 2,
       "baseline": {
+        "overall_rmse_pp": 4.439924341531249,
+        "top_three_rmse_pp": 12.008682541981122,
         "overall_mae_pp": 2.027084370502625,
         "top_three_mae_pp": 9.97148153736558
       },
       "heavy_favorite": {
+        "overall_rmse_pp": 4.365047694399065,
+        "top_three_rmse_pp": 12.00440493752051,
         "overall_mae_pp": 2.0063215296372134,
         "top_three_mae_pp": 9.909977536660184
       }
@@ -81,10 +97,14 @@
       "rows": 328,
       "teams_above_90pct": 1,
       "baseline": {
+        "overall_rmse_pp": 4.16769349087405,
+        "top_three_rmse_pp": 11.426304088556677,
         "overall_mae_pp": 1.8879043525859704,
         "top_three_mae_pp": 9.809588636857939
       },
       "heavy_favorite": {
+        "overall_rmse_pp": 4.168445579611033,
+        "top_three_rmse_pp": 11.377183654153137,
         "overall_mae_pp": 1.8782143200490284,
         "top_three_mae_pp": 9.709578276978673
       }

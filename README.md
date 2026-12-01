@@ -1,6 +1,6 @@
 # SurvivorEdge
 
-SurvivorEdge predicts weekly NFL survivor pick shares and uses a one-week simulation to compare safe and strategic picks.
+SurvivorEdge predicts weekly NFL survivor pick shares (a regression task scored by RMSE, with MAE as a secondary metric) and uses a one-week simulation to compare safe and strategic picks.
 
 | Folder | Purpose |
 | --- | --- |
@@ -29,7 +29,7 @@ python src/data/join_team_weeks.py
 
 See the [data rules](docs/data-rules.md) for source, filtering, and split details.
 
-See the [model comparison guide](docs/model-comparison.md) for features, tuning settings, and evaluation metrics.
+See the [model comparison guide](docs/model-comparison.md) for features, tuning settings, and evaluation metrics (RMSE primary, MAE secondary).
 
 Build the feature files with NumPy installed.
 

@@ -56,7 +56,7 @@ For each historical refresh, use the most recent verified odds and injury snapsh
 
 Fit a baseline that uses each team’s pregame win probability to predict how much of the pool will pick that team. Compare it with a model that also uses home or away status and team strength. Both models should produce pick shares that add up to 100% across the teams playing that week.
 
-Compare both models on the same held-out weeks. Use mean absolute error in percentage points across all eligible team-week rows as the primary metric. The model with lower overall error performs better. Also report the error on the three teams that actually drew the most picks each week to show how well each model predicts the most popular picks.
+Compare both models on the same held-out weeks. Use mean absolute error in percentage points across all eligible team-week rows as the primary metric. The model with lower overall error performs better. *Superseded by decision 22: RMSE is now the primary metric and MAE is secondary.* Also report the error on the three teams that actually drew the most picks each week to show how well each model predicts the most popular picks.
 
 ### 7. Train, tune, and test on separate seasons
 
@@ -68,7 +68,7 @@ Compare both models on the same held-out weeks. Use mean absolute error in perce
 
 Give each team a popularity score using a weighted sum of its inputs. The baseline uses only win probability. The expanded model also uses home or away status and the SRS rating difference. Apply softmax across the teams playing each week to turn their scores into pick shares that sum to 100%. Use kickoff time for pick locks and refresh scheduling.
 
-Learn the weights by minimizing cross-entropy against Yahoo’s reported weekly pick shares after normalization. Give each training week equal weight. Use mean absolute error in percentage points as the primary metric for comparing the models.
+Learn the weights by minimizing cross-entropy against Yahoo’s reported weekly pick shares after normalization. Give each training week equal weight. Use mean absolute error in percentage points as the primary metric for comparing the models. *Superseded by decision 22.*
 
 [Kenneth Train, Discrete Choice Methods with Simulation](https://eml.berkeley.edu/books/choice2.html)
 
@@ -157,6 +157,20 @@ Without this floor, the pick favored the largest long shots. On the 2024 test se
 Run every simulation with exactly 100,000 trials per week. All saved demo and benchmark results use that count, and at that count every qualifying underdog has about 30,000 or more winning trials behind its average payoff. Report each candidate's simulated win rate alongside its game win probability.
 
 Apply the floor to the odds-based win probability, not the simulated win rate. The simulated rate is the same probability plus random noise, so a team near 30% could qualify under one seed and miss under another. In 2024 Week 8, the Giants had a 29.98% win probability. Across 40 seeds, their simulated win rate reached 30% in 19 runs, and the biggest-return pick switched between the Giants and Dallas. With the odds-based floor, the set of qualifying underdogs is the same for every seed. Across the same 40 seeds, the odds-only model picked Dallas 39 times and the pick-history model picked Arizona 39 times. The remaining run for each model came from a close payoff ranking between qualifying teams, not from the floor.
+
+### 22. Use RMSE as the primary metric and keep MAE as secondary
+
+The course requires RMSE for regression and the same metric for every comparison. Report root mean squared error in percentage points across all eligible team-week rows as the primary metric, and RMSE on the three most-picked teams each week as the second figure. Keep overall and top-three MAE alongside them because MAE reads directly as the average miss.
+
+RMSE also fits the problem. Most teams draw almost no picks and are easy to predict, so MAE is dominated by small errors. RMSE weighs the large misses on popular teams more heavily, and those teams drive the simulator's recommendations.
+
+Keep the penalty choices made with 2023 overall MAE. Re-selecting by RMSE would favor stronger penalties for most models and change the fitted weights after the 2026 test had been scored. The difference on 2026 is small: 3.24 pp overall RMSE for the pick-history model with the kept weights against 3.25 pp with RMSE-selected weights. Adding the RMSE fields changed the saved model files' hashes, not their weights.
+
+| 2026 Weeks 1–9 (frozen models) | Overall RMSE (pp) | Top-three RMSE (pp) | Overall MAE (pp) | Top-three MAE (pp) |
+| --- | ---: | ---: | ---: | ---: |
+| Original odds-only | 3.79 | 10.44 | 1.78 | 8.53 |
+| 80% odds-only | 3.87 | 10.40 | 1.81 | 8.90 |
+| 80% with prior pick history | 3.24 | 9.11 | 1.45 | 7.55 |
 
 ### What the team still needs to resolve
 

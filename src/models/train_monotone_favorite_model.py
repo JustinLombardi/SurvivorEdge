@@ -97,6 +97,7 @@ def main():
             "slope_at_or_below_threshold": weights[0], "slope_above_threshold": weights[1],
             **evaluate(tuning, weights, predict_week),
         })
+    # Regularization was chosen by 2023 overall MAE before the switch to RMSE. Keep it so the fitted models stay frozen.
     selected = min(candidates, key=lambda candidate: candidate["overall_mae_pp"])
     weights = [selected["slope_at_or_below_threshold"], selected["slope_above_threshold"]]
     artifact = {
@@ -119,10 +120,10 @@ def main():
     save(output, artifact)
     print(f"Selected {selected['setting']} penalty. Slopes: {weights[0]:.4f} below, {weights[1]:.4f} above.")
     for label, result in [("2023 tuning", artifact["tuning"]), *artifact["exploratory_test"].items()]:
-        baseline_mae = result["baseline"]["overall_mae_pp"]
-        model_mae = result["monotone_80pct"]["overall_mae_pp"]
+        baseline_rmse = result["baseline"]["overall_rmse_pp"]
+        model_rmse = result["monotone_80pct"]["overall_rmse_pp"]
         print(f"{label}: {result['teams_above_80pct']} teams above 80%, "
-              f"baseline MAE {baseline_mae:.4f}, monotone MAE {model_mae:.4f} pp")
+              f"baseline RMSE {baseline_rmse:.4f}, monotone RMSE {model_rmse:.4f} pp")
     print(output)
 
 

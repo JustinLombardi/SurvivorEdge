@@ -30,19 +30,25 @@ Use the full 2010–2022 training file. It already includes the initial 2021–2
 
 - **Data.** Record the input files, week and row counts, and any changes to exclusions.
 - **Feature definitions.** Record the feature units, neutral-site coding, and any scaling applied. If you scale an input, fit the scaling on the training data and reuse it on tuning and test data.
-- **Regularization.** Record the exact penalty type and strengths used for the no, light, and moderate settings. For each model, log the 2023 overall error for every setting and choose the setting with the lowest error. Freeze the choices before final testing.
+- **Regularization.** Record the exact penalty type and strengths used for the no, light, and moderate settings. For each model, log the 2023 overall error for every setting and choose the setting with the lowest error. The saved models were selected by 2023 overall MAE; see the note under What to report. Freeze the choices before final testing.
 - **Fitted model.** Record the learned weights, the optimizer settings, and whether fitting converged. Record a random seed if the fitting procedure uses randomness.
 
 ## What to report
 
-Use **mean absolute error in percentage points** across team-week rows as the primary metric. A prediction of 20% against an observed share of 25% has an error of 5 percentage points. Also report mean absolute error restricted to the three teams with the highest observed shares each week. Evaluate both models on the same rows and report each test period separately.
+Use **root mean squared error (RMSE) in percentage points** across team-week rows as the primary metric. The course requires RMSE for regression, and every model comparison in this project uses it. RMSE squares each error before averaging, so it weighs large misses more heavily. That suits this problem: most teams in a week draw almost no picks and are easy to predict, while the costly errors are on the popular teams that drive the simulator's recommendations. Lower is better.
 
-| Test period | Model | Selected penalty | Overall MAE (pp) | Top-three MAE (pp) |
-| --- | --- | --- | ---: | ---: |
-| 2024 | Odds-only baseline | None | 2.0271 | 9.9715 |
-| 2024 | Expanded | None | 2.0257 | 10.1067 |
-| 2025 Weeks 1–11 | Odds-only baseline | None | 1.8879 | 9.8096 |
-| 2025 Weeks 1–11 | Expanded | None | 1.8864 | 10.0304 |
+Also report RMSE restricted to the three teams with the highest observed shares each week. Evaluate all models on the same rows and report each test period separately.
+
+**Mean absolute error (MAE)** in percentage points is kept as a secondary metric because it is easier to read: it is the average miss. A prediction of 20% against an observed share of 25% has an error of 5 percentage points. The project originally used MAE as its primary metric, so the earlier decision log entries and the penalty choices refer to it.
+
+**Penalty selection.** Each model's regularization was chosen by 2023 overall MAE before the switch to RMSE. Those choices are kept so the fitted weights and the frozen 2026 test stay unchanged. Under RMSE, the 2023 tuning season would have favored stronger penalties for most models, but the effect on test error is small. For the best model, 2026 overall RMSE is 3.24 pp with the kept weights and 3.25 pp with RMSE-selected weights.
+
+| Test period | Model | Selected penalty | Overall RMSE (pp) | Top-three RMSE (pp) | Overall MAE (pp) | Top-three MAE (pp) |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 2024 | Odds-only baseline | None | 4.4399 | 12.0087 | 2.0271 | 9.9715 |
+| 2024 | Expanded | None | 4.4500 | 12.1188 | 2.0257 | 10.1067 |
+| 2025 Weeks 1–11 | Odds-only baseline | None | 4.1677 | 11.4263 | 1.8879 | 9.8096 |
+| 2025 Weeks 1–11 | Expanded | None | 4.1899 | 11.5570 | 1.8864 | 10.0304 |
 
 Keep the 2024 Week 8 demo as an example from the test set. Use the full eligible test periods to compare model performance.
 
@@ -56,7 +62,7 @@ python src/models/train_odds_baseline.py
 
 The script reads the training and tuning rows from the local SQLite database. To use Railway, open the private tunnel described in the [database guide](database.md), install Psycopg, and pass `--railway`.
 
-The baseline uses win probability as a fraction from 0 to 1. It tries L2 strengths of `0`, `0.0001`, and `0.001` on the single weight, then selects the setting with the lowest overall 2023 MAE. The fitted weight and validation results are saved in [odds_only_baseline.json](../models/odds_only_baseline.json). The script reads the 2010–2022 and 2023 splits only.
+The baseline uses win probability as a fraction from 0 to 1. It tries L2 strengths of `0`, `0.0001`, and `0.001` on the single weight, then selects the setting with the lowest overall 2023 MAE. Its results file also records RMSE for every setting. The fitted weight and validation results are saved in [odds_only_baseline.json](../models/odds_only_baseline.json). The script reads the 2010–2022 and 2023 splits only.
 
 ## Run the expanded model and held-out comparison
 
@@ -80,7 +86,7 @@ The extra input is divided by 0.05 when fitting so the L2 penalty acts on change
 
 Run `python src/models/train_monotone_favorite_model.py` with NumPy installed. The popularity score uses one slope up to an 80% estimated win probability and a separate slope for the portion above 80%. Both slopes are constrained to be nonnegative, so a higher win probability can increase a team's predicted pick share or leave it unchanged when the other teams' inputs stay fixed.
 
-The above-cutoff input is divided by 0.10 when fitting. The saved slopes use the original probability units. The script fits on 2010–2022 and chooses the penalty on 2023 using overall MAE. The 2024 and 2025 results are exploratory because those periods have already been examined. See the [80% experiment results](../models/monotone_80pct_experiment.json) for both error metrics and the number of teams above the cutoff.
+The above-cutoff input is divided by 0.10 when fitting. The saved slopes use the original probability units. The script fits on 2010–2022 and chooses the penalty on 2023 using overall MAE, and records RMSE alongside it. The 2024 and 2025 results are exploratory because those periods have already been examined. See the [80% experiment results](../models/monotone_80pct_experiment.json) for RMSE, MAE, and the number of teams above the cutoff.
 
 ## Exploratory model with prior pick history
 
@@ -88,18 +94,18 @@ Run `python src/models/train_pick_history_model.py` with NumPy installed. It kee
 
 Prior pick share is a proxy for team usage across Yahoo entries. The model uses the observed history available from the audited data. It estimates popularity for the full weekly slate.
 
-The script fits on 2010–2022, selects regularization on 2023, and compares the result with the saved 80% model. The 2024 and 2025 results are exploratory because those seasons have already been examined. See the [pick-history experiment results](../models/pick_history_experiment.json) for the coefficients and both error metrics.
+The script fits on 2010–2022, selects regularization on 2023, and compares the result with the saved 80% model. The 2024 and 2025 results are exploratory because those seasons have already been examined. See the [pick-history experiment results](../models/pick_history_experiment.json) for the coefficients, RMSE, and MAE.
 
 ## Fresh test on 2026 Weeks 1–9
 
 The 80% odds-only model and the pick-history model were frozen before scoring 2026. The original odds-only baseline was already fitted and was added later as a comparison on the same weeks. All nine completed weeks as of November 11, 2026 passed the existing audit, covering 136 games and 272 team-week rows. The pick-history model uses Yahoo shares from earlier 2026 weeks only. Each model keeps its own previously fitted odds slopes.
 
-| Model | Overall MAE (pp) | Top-three MAE (pp) |
-| --- | ---: | ---: |
-| Original odds-only | 1.7825 | 8.5267 |
-| 80% odds-only | 1.8122 | 8.9003 |
-| 80% with prior pick history | 1.4453 | 7.5531 |
+| Model | Overall RMSE (pp) | Top-three RMSE (pp) | Overall MAE (pp) | Top-three MAE (pp) |
+| --- | ---: | ---: | ---: | ---: |
+| Original odds-only | 3.7938 | 10.4435 | 1.7825 | 8.5267 |
+| 80% odds-only | 3.8660 | 10.3960 | 1.8122 | 8.9003 |
+| 80% with prior pick history | 3.2375 | 9.1123 | 1.4453 | 7.5531 |
 
-Run `python src/models/evaluate_fresh_2026.py` with NumPy installed to reproduce the result from the local CSV. The [results](../models/fresh_2026_weeks_01_09.json) record the model hashes and weekly scores. See the [weekly audit](../data/audits/weekly_audit_2026_weeks_01_09.csv) for coverage.
+Run `python src/models/evaluate_fresh_2026.py` with NumPy installed to reproduce the result from the local CSV. The [results](../models/fresh_2026_weeks_01_09.json) record the model hashes and weekly scores. Adding the RMSE fields to the saved model files changed their hashes on December 1, 2026, but not their weights. See the [weekly audit](../data/audits/weekly_audit_2026_weeks_01_09.csv) for coverage.
 
 [SurvivorGrid Yahoo pick shares](https://www.survivorgrid.com/picks/2026/1) · [nflverse games data](https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv)

@@ -62,6 +62,7 @@ def main():
             **dict(zip(WEIGHT_NAMES, weights)),
             **evaluate(tuning, weights, predict_week),
         })
+    # Regularization was chosen by 2023 overall MAE before the switch to RMSE. Keep it so the fitted models stay frozen.
     selected = min(candidates, key=lambda candidate: candidate["overall_mae_pp"])
     weights = [selected[name] for name in WEIGHT_NAMES]
 
@@ -87,8 +88,8 @@ def main():
     for label, metrics in [("2023 tuning", result["tuning"]), *result["exploratory_test"].items()]:
         before = metrics["monotone_80pct"]
         after = metrics["with_pick_history"]
-        print(f"{label}: overall {before['overall_mae_pp']:.4f} -> {after['overall_mae_pp']:.4f} pp, "
-              f"top three {before['top_three_mae_pp']:.4f} -> {after['top_three_mae_pp']:.4f} pp")
+        print(f"{label}: overall RMSE {before['overall_rmse_pp']:.4f} -> {after['overall_rmse_pp']:.4f} pp, "
+              f"top three RMSE {before['top_three_rmse_pp']:.4f} -> {after['top_three_rmse_pp']:.4f} pp")
     print(output)
 
 

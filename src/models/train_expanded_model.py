@@ -123,7 +123,8 @@ def main():
             "setting": label, "l2_strength": penalty, "weights": dict(zip(FEATURES, weights)),
             "iterations": iterations, **metrics,
         })
-        print(f"{label:8s} 2023 expanded MAE={metrics['overall_mae_pp']:.6f} pp")
+        print(f"{label:8s} 2023 expanded RMSE={metrics['overall_rmse_pp']:.6f} pp")
+    # Regularization was chosen by 2023 overall MAE before the switch to RMSE. Keep it so the fitted models stay frozen.
     selected = min(candidates, key=lambda model: model["overall_mae_pp"])
     save(args.models_dir / "expanded_pick_share.json", {
         "model": "expanded_conditional_logit",
@@ -152,8 +153,8 @@ def main():
         odds_only = evaluate(odds_only_weeks, baseline["selected"]["weight"])
         expanded = evaluate(weeks, weights, predict_week)
         comparison[str(year)] = {**describe_weeks(weeks), "baseline": odds_only, "expanded": expanded}
-        print(f"{year}: baseline {odds_only['overall_mae_pp']:.4f} / {odds_only['top_three_mae_pp']:.4f} pp"
-              f"  expanded {expanded['overall_mae_pp']:.4f} / {expanded['top_three_mae_pp']:.4f} pp")
+        print(f"{year}: baseline RMSE {odds_only['overall_rmse_pp']:.4f} / {odds_only['top_three_rmse_pp']:.4f} pp"
+              f"  expanded RMSE {expanded['overall_rmse_pp']:.4f} / {expanded['top_three_rmse_pp']:.4f} pp")
     save(args.models_dir / "held_out_comparison.json", comparison)
 
 
