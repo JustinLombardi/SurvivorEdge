@@ -1,6 +1,6 @@
 # One-week survivor simulator
 
-Run the 2024 Week 8 closing-odds demo from the repository root with NumPy installed:
+Run the 2024 Week 8 closing-odds demo from the `codex_model` folder with NumPy installed:
 
 ```powershell
 python src/simulation/run_survivor.py demo --pool-size 25 --used BUF KC NYJ SF CHI PHI WAS
