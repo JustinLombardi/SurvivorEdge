@@ -1,6 +1,6 @@
 # SurvivorEdge database
 
-The populated SQLite database is `data/survivoredge.sqlite3`. Its schema is in `sql/schema.sql`. From the repository root, run:
+The populated SQLite database is `data/survivoredge.sqlite3`. Its schema is in `sql/schema.sql`. From the `codex_model` folder, run:
 
 ```powershell
 python src/data/build_database.py
