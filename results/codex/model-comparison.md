@@ -106,4 +106,44 @@ The 80% odds-only model and the pick-history model were frozen before scoring 20
 
 Run `python src/models/evaluate_fresh_2026.py` with NumPy installed to reproduce the result from the local CSV. The [results](fresh_2026_weeks_01_09.json) record the model hashes and weekly scores. Adding the RMSE fields to the saved model files changed their hashes on December 1, 2026, but not their weights. Removing the MAE fields on December 16, 2026 changed the hashes again, also without changing the weights. See the [weekly audit](../../data/audits/weekly_audit_2026_weeks_01_09.csv) for coverage.
 
+## Effect of each data-preparation step
+
+Each comparison below fits the odds-only model twice, once without a preparation step (before) and once with it (after), and scores both fits on the same test rows. Both fits use the locked no-penalty setting, and each results file also records 2023 validation RMSE for every penalty setting. In every comparison the "after" fit is the current pipeline, so its scores equal the odds-only baseline above. Differences are calculated before rounding.
+
+### Cleaning incomplete training weeks
+
+From the `codex_model` folder, run `python src/models/compare_cleaning.py` to reproduce the [cleaning comparison](cleaning_comparison.json) from the raw extracts. Before the whole-week audit, keep partial training weeks, drop team rows missing a pick share or a moneyline, and normalize the remaining shares. After the audit, drop the whole incomplete week. Normalization, the 2023 tuning weeks and the test rows are the same for both fits.
+
+| Test period | Before RMSE (pp) | After RMSE (pp) | After minus before (pp) |
+| --- | ---: | ---: | ---: |
+| 2024 | 4.4393 | 4.4399 | +0.0006 |
+| 2025 Weeks 1–11 | 4.1674 | 4.1677 | +0.0003 |
+| 2026 Weeks 1–9 | 3.7950 | 3.7938 | −0.0012 |
+
+The audit removed two of 223 training weeks: 2011 Week 15, which was missing one pick share, and 2017 Week 4, which was missing both teams' moneylines for one game. No test RMSE moved by more than 0.0012 percentage points.
+
+### Removing the sportsbook margin
+
+From the `codex_model` folder, run `python src/models/compare_margin_removal.py` to reproduce the [margin-removal comparison](margin_removal_comparison.json). Both fits use the same 221 audited training weeks and normalized Yahoo targets. Before adjustment, the input is the implied probability from each team's closing moneyline. After adjustment, it is divided by the sum of both teams' implied probabilities in that game.
+
+| Test period | Before RMSE (pp) | After RMSE (pp) | After minus before (pp) |
+| --- | ---: | ---: | ---: |
+| 2024 | 4.4401 | 4.4399 | −0.0001 |
+| 2025 Weeks 1–11 | 4.1741 | 4.1677 | −0.0064 |
+| 2026 Weeks 1–9 | 3.7691 | 3.7938 | +0.0247 |
+
+The effect is small and mixed: margin removal lowered RMSE slightly in 2024 and 2025 and raised it by 0.0247 percentage points in 2026. The pipeline keeps it because the simulator needs a pair of game win probabilities that sum to 100%.
+
+### Normalizing weekly Yahoo pick shares
+
+From the `codex_model` folder, run `python src/models/compare_normalization.py` to reproduce the [normalization comparison](normalization_comparison.json). Both fits use the same odds input, 221 complete training weeks and normalized evaluation targets. Before normalization, each team's reported percentage enters the cross-entropy fit directly, so weeks with a larger reported total get more weight. After normalization, every training week sums to 100%. Of 221 weeks, 169 needed rescaling, and raw totals ranged from 98.4% to 101.4%.
+
+| Test period | Before RMSE (pp) | After RMSE (pp) | After minus before (pp) |
+| --- | ---: | ---: | ---: |
+| 2024 | 4.4439 | 4.4399 | −0.0039 |
+| 2025 Weeks 1–11 | 4.1694 | 4.1677 | −0.0017 |
+| 2026 Weeks 1–9 | 3.7862 | 3.7938 | +0.0076 |
+
+Normalization lowered RMSE slightly in 2024 and 2025 and raised it by 0.0076 percentage points in 2026. Every change is under 0.01 percentage points.
+
 [SurvivorGrid Yahoo pick shares](https://www.survivorgrid.com/picks/2026/1) · [nflverse games data](https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv)

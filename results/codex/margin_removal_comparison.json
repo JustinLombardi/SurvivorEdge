@@ -1,0 +1,118 @@
+{
+  "metric": "Pick-share RMSE in percentage points",
+  "before": "Unadjusted implied probability from the team closing moneyline",
+  "after": "Divide implied probability by the sum for both teams in the game",
+  "penalty": "Both fits use the locked no-penalty setting. Validation RMSE for every setting is recorded.",
+  "files": {
+    "training": "training/verified_training_data_2010_2022.csv",
+    "validation": "tuning/verified_tuning_data_2023.csv",
+    "2024": "test/verified_test_data_2024.csv",
+    "2025": "test/verified_test_data_2025_weeks_01_11.csv",
+    "2026": "test/fresh_test_2026_weeks_01_09.csv"
+  },
+  "counts": {
+    "training": {
+      "weeks": 221,
+      "rows": 6654
+    },
+    "validation": {
+      "weeks": 18,
+      "rows": 544
+    },
+    "2024": {
+      "weeks": 18,
+      "rows": 544
+    },
+    "2025": {
+      "weeks": 11,
+      "rows": 328
+    },
+    "2026": {
+      "weeks": 9,
+      "rows": 272
+    }
+  },
+  "fits": {
+    "before": {
+      "candidates": [
+        {
+          "setting": "none",
+          "penalty": 0.0,
+          "weight": 11.14199091799425,
+          "overall_rmse_pp": 5.760107441983223,
+          "top_three_rmse_pp": 14.70212208031816
+        },
+        {
+          "setting": "light",
+          "penalty": 0.0001,
+          "weight": 11.027275181259924,
+          "overall_rmse_pp": 5.73685538709129,
+          "top_three_rmse_pp": 14.667582677086983
+        },
+        {
+          "setting": "moderate",
+          "penalty": 0.001,
+          "weight": 10.151825447438156,
+          "overall_rmse_pp": 5.588284810757605,
+          "top_three_rmse_pp": 14.513686277916435
+        }
+      ],
+      "selected": {
+        "setting": "none",
+        "penalty": 0.0,
+        "weight": 11.14199091799425,
+        "overall_rmse_pp": 5.760107441983223,
+        "top_three_rmse_pp": 14.70212208031816
+      }
+    },
+    "after": {
+      "candidates": [
+        {
+          "setting": "none",
+          "penalty": 0.0,
+          "weight": 11.505128953567763,
+          "overall_rmse_pp": 5.74850184885036,
+          "top_three_rmse_pp": 14.704919081747322
+        },
+        {
+          "setting": "light",
+          "penalty": 0.0001,
+          "weight": 11.378488430085909,
+          "overall_rmse_pp": 5.724192337790026,
+          "top_three_rmse_pp": 14.669548146811477
+        },
+        {
+          "setting": "moderate",
+          "penalty": 0.001,
+          "weight": 10.421928722650321,
+          "overall_rmse_pp": 5.573345057546444,
+          "top_three_rmse_pp": 14.52571349254193
+        }
+      ],
+      "selected": {
+        "setting": "none",
+        "penalty": 0.0,
+        "weight": 11.505128953567763,
+        "overall_rmse_pp": 5.74850184885036,
+        "top_three_rmse_pp": 14.704919081747322
+      }
+    }
+  },
+  "scores": {
+    "2024": {
+      "before": 4.440062719661697,
+      "after": 4.439924341531249,
+      "difference": -0.00013837813044759173
+    },
+    "2025": {
+      "before": 4.174061447939692,
+      "after": 4.16769349087405,
+      "difference": -0.0063679570656418605
+    },
+    "2026": {
+      "before": 3.7691479914245005,
+      "after": 3.793833636679925,
+      "difference": 0.024685645255424493
+    }
+  }
+}

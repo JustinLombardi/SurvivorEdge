@@ -1,0 +1,128 @@
+{
+  "metric": "Overall team-week RMSE in percentage points",
+  "before_policy": "Keep partial training weeks, omit rows missing a share or either moneyline, and normalize remaining shares within each week.",
+  "after_policy": "Apply the existing whole-week audit. Use the same normalization, model, 2023 validation weeks and test rows for both treatments.",
+  "penalty": "Both treatments use the locked no-penalty setting. RMSE for every setting is recorded.",
+  "excluded_training_weeks": [
+    {
+      "season": 2011,
+      "week": 15,
+      "games": 16,
+      "teams": 32,
+      "matched_yahoo_rows": 31,
+      "missing_pick_shares": 1,
+      "missing_moneylines": 0,
+      "unmatched_yahoo_rows": 0,
+      "raw_pick_total_pct": "100.0",
+      "status": "incomplete",
+      "before_rows_used": 31
+    },
+    {
+      "season": 2017,
+      "week": 4,
+      "games": 16,
+      "teams": 32,
+      "matched_yahoo_rows": 32,
+      "missing_pick_shares": 0,
+      "missing_moneylines": 2,
+      "unmatched_yahoo_rows": 0,
+      "raw_pick_total_pct": "99.8",
+      "status": "incomplete",
+      "before_rows_used": 30
+    }
+  ],
+  "validation_weeks": 18,
+  "treatments": {
+    "before": {
+      "weeks": 223,
+      "rows": 6715,
+      "selected": {
+        "setting": "none",
+        "l2": 0.0,
+        "weight": 11.499974448197165,
+        "overall_rmse_pp": 5.747494711708272,
+        "top_three_rmse_pp": 14.703410501160011
+      },
+      "candidates": [
+        {
+          "setting": "none",
+          "l2": 0.0,
+          "weight": 11.499974448197165,
+          "overall_rmse_pp": 5.747494711708272,
+          "top_three_rmse_pp": 14.703410501160011
+        },
+        {
+          "setting": "light",
+          "l2": 0.0001,
+          "weight": 11.373617921033045,
+          "overall_rmse_pp": 5.72327576561149,
+          "top_three_rmse_pp": 14.668259019495949
+        },
+        {
+          "setting": "moderate",
+          "l2": 0.001,
+          "weight": 10.4188095058784,
+          "overall_rmse_pp": 5.57295777262978,
+          "top_three_rmse_pp": 14.525625275984781
+        }
+      ]
+    },
+    "after": {
+      "weeks": 221,
+      "rows": 6654,
+      "selected": {
+        "setting": "none",
+        "l2": 0.0,
+        "weight": 11.505128953567763,
+        "overall_rmse_pp": 5.74850184885036,
+        "top_three_rmse_pp": 14.704919081747322
+      },
+      "candidates": [
+        {
+          "setting": "none",
+          "l2": 0.0,
+          "weight": 11.505128953567763,
+          "overall_rmse_pp": 5.74850184885036,
+          "top_three_rmse_pp": 14.704919081747322
+        },
+        {
+          "setting": "light",
+          "l2": 0.0001,
+          "weight": 11.378488430085909,
+          "overall_rmse_pp": 5.724192337790026,
+          "top_three_rmse_pp": 14.669548146811477
+        },
+        {
+          "setting": "moderate",
+          "l2": 0.001,
+          "weight": 10.421928722650321,
+          "overall_rmse_pp": 5.573345057546444,
+          "top_three_rmse_pp": 14.525713492541929
+        }
+      ]
+    }
+  },
+  "scores": {
+    "2024": {
+      "weeks": 18,
+      "rows": 544,
+      "before": 4.439327278650624,
+      "after": 4.439924341531249,
+      "difference": 0.0005970628806251099
+    },
+    "2025": {
+      "weeks": 11,
+      "rows": 328,
+      "before": 4.167443309197549,
+      "after": 4.16769349087405,
+      "difference": 0.0002501816765008158
+    },
+    "2026": {
+      "weeks": 9,
+      "rows": 272,
+      "before": 3.795011734790837,
+      "after": 3.7938336366799246,
+      "difference": -0.0011780981109126287
+    }
+  }
+}

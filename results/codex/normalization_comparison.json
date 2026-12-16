@@ -1,0 +1,117 @@
+{
+  "metric": "Overall pick-share RMSE in percentage points",
+  "before": "Fit cross-entropy to raw reported Yahoo percentages divided by 100.",
+  "after": "Rescale each training week's shares to sum to one before fitting.",
+  "evaluation": "Identical normalized targets and margin-adjusted odds for both fits.",
+  "penalty": "Both fits use the locked no-penalty setting. Validation RMSE for every setting is recorded.",
+  "counts": {
+    "training": {
+      "weeks": 221,
+      "rows": 6654
+    },
+    "validation": {
+      "weeks": 18,
+      "rows": 544
+    },
+    "2024": {
+      "weeks": 18,
+      "rows": 544
+    },
+    "2025": {
+      "weeks": 11,
+      "rows": 328
+    },
+    "2026": {
+      "weeks": 9,
+      "rows": 272
+    }
+  },
+  "raw_week_totals_pct": {
+    "min": 98.4,
+    "max": 101.4,
+    "weeks_rescaled": 169
+  },
+  "fits": {
+    "before": {
+      "selected": {
+        "setting": "none",
+        "penalty": 0.0,
+        "weight": 11.53864144414733,
+        "overall_rmse_pp": 5.7550858045449065,
+        "top_three_rmse_pp": 14.7148680076267
+      },
+      "candidates": [
+        {
+          "setting": "none",
+          "penalty": 0.0,
+          "weight": 11.53864144414733,
+          "overall_rmse_pp": 5.7550858045449065,
+          "top_three_rmse_pp": 14.7148680076267
+        },
+        {
+          "setting": "light",
+          "penalty": 0.0001,
+          "weight": 11.411051900714412,
+          "overall_rmse_pp": 5.730355691620934,
+          "top_three_rmse_pp": 14.678303597865622
+        },
+        {
+          "setting": "moderate",
+          "penalty": 0.001,
+          "weight": 10.448131238630069,
+          "overall_rmse_pp": 5.576627340899033,
+          "top_three_rmse_pp": 14.526557010292747
+        }
+      ]
+    },
+    "after": {
+      "selected": {
+        "setting": "none",
+        "penalty": 0.0,
+        "weight": 11.505128953567763,
+        "overall_rmse_pp": 5.74850184885036,
+        "top_three_rmse_pp": 14.704919081747322
+      },
+      "candidates": [
+        {
+          "setting": "none",
+          "penalty": 0.0,
+          "weight": 11.505128953567763,
+          "overall_rmse_pp": 5.74850184885036,
+          "top_three_rmse_pp": 14.704919081747322
+        },
+        {
+          "setting": "light",
+          "penalty": 0.0001,
+          "weight": 11.378488430085909,
+          "overall_rmse_pp": 5.724192337790026,
+          "top_three_rmse_pp": 14.669548146811477
+        },
+        {
+          "setting": "moderate",
+          "penalty": 0.001,
+          "weight": 10.421928722650321,
+          "overall_rmse_pp": 5.573345057546444,
+          "top_three_rmse_pp": 14.52571349254193
+        }
+      ]
+    }
+  },
+  "scores": {
+    "2024": {
+      "before": 4.443852422867216,
+      "after": 4.439924341531249,
+      "difference": -0.00392808133596656
+    },
+    "2025": {
+      "before": 4.169384974773633,
+      "after": 4.16769349087405,
+      "difference": -0.0016914838995836234
+    },
+    "2026": {
+      "before": 3.78622523567361,
+      "after": 3.793833636679925,
+      "difference": 0.007608401006315102
+    }
+  }
+}
