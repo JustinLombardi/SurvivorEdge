@@ -12,7 +12,11 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = ROOT.parent
 PENALTIES = (("none", 0.0), ("light", 0.0001), ("moderate", 0.001))
+# Every model keeps the penalty setting it was given on 2023, before RMSE became the
+# only metric (decisions 22 and 23). Locking it keeps the fitted weights frozen.
+LOCKED_SETTING = "none"
 DATA_QUERY = """
     SELECT season, week, team_code, data_split, win_probability, normalized_pick_pct
     FROM model_team_weeks
@@ -108,21 +112,23 @@ def evaluate(weeks, weight, predict=predict_week):
         # Input is sorted by team code, which breaks ties at the top-three cutoff.
         top_indices = sorted(range(len(slate)), key=observed.__getitem__, reverse=True)[:3]
         top_errors.extend(week_errors[i] for i in top_indices)
-    # RMSE is the primary metric. MAE is kept as a secondary, easier-to-read error.
     return {
         "overall_rmse_pp": math.sqrt(math.fsum(e * e for e in errors) / len(errors)),
         "top_three_rmse_pp": math.sqrt(math.fsum(e * e for e in top_errors) / len(top_errors)),
-        "overall_mae_pp": math.fsum(errors) / len(errors),
-        "top_three_mae_pp": math.fsum(top_errors) / len(top_errors),
     }
+
+
+def locked(candidates):
+    """Return the candidate fitted with the locked penalty setting."""
+    return next(candidate for candidate in candidates if candidate["setting"] == LOCKED_SETTING)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--database", type=Path, default=ROOT / "data" / "survivoredge.sqlite3")
+    source.add_argument("--database", type=Path, default=REPO / "data" / "survivoredge.sqlite3")
     source.add_argument("--railway", action="store_true", help="Read PostgreSQL over your Railway tunnel.")
-    parser.add_argument("--output", type=Path, default=ROOT / "models" / "odds_only_baseline.json")
+    parser.add_argument("--output", type=Path, default=REPO / "results" / "codex" / "odds_only_baseline.json")
     args = parser.parse_args()
     weeks = group_weeks(read_rows(args.database, args.railway))
     candidates = []
@@ -132,8 +138,7 @@ def main():
         candidates.append({"setting": label, "l2_strength": penalty, "weight": weight, **metrics})
         print(f"{label:8s} weight={weight:.6f}  2023 RMSE={metrics['overall_rmse_pp']:.6f} pp")
 
-    # Regularization was chosen by 2023 overall MAE before the switch to RMSE. Keep it so the fitted models stay frozen.
-    selected = min(candidates, key=lambda model: model["overall_mae_pp"])
+    selected = locked(candidates)
     result = {
         "model": "odds_only_conditional_logit",
         "feature": "win_probability",

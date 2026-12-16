@@ -4,8 +4,8 @@
   "trials_per_week": 100000,
   "seed": 333,
   "model_sha256": {
-    "odds_only": "6c2f60e045c85eb5109c34cc7174845e6102e9debc5188ad67f7929c166c3081",
-    "pick_history": "d38ed379b32fc9e045503c1bc6f51dbc5dc5ef9f1c880f4e1f93861cadc85f1d"
+    "odds_only": "36beddb243ccfa6b5c7b927ae8a8fda792ff8ec96bf7e73b8880b99f50255c2a",
+    "pick_history": "47e02e4b6419d3fe44d769382d91ec88e045b4fda3f04062d7d849f1c1ae2c21"
   },
   "season": 2024,
   "week": 8,

@@ -8,10 +8,11 @@ from pathlib import Path
 
 import numpy as np
 
-from train_odds_baseline import PENALTIES, evaluate, read_rows
+from train_odds_baseline import PENALTIES, evaluate, locked, read_rows
 
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = ROOT.parent
 FEATURES = ("win_probability", "is_home", "srs_difference")
 FEATURE_SCALES = (1.0, 1.0, 10.0)
 SELECT_FEATURES = """
@@ -107,9 +108,9 @@ def save(path, content):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--database", type=Path, default=ROOT / "data" / "survivoredge.sqlite3")
+    source.add_argument("--database", type=Path, default=REPO / "data" / "survivoredge.sqlite3")
     source.add_argument("--railway", action="store_true")
-    parser.add_argument("--models-dir", type=Path, default=ROOT / "models")
+    parser.add_argument("--models-dir", type=Path, default=REPO / "results" / "codex")
     args = parser.parse_args()
     baseline = json.loads((args.models_dir / "odds_only_baseline.json").read_text(encoding="utf-8"))
     groups = group_weeks(read_rows(args.database, args.railway, FIT_QUERY))
@@ -124,8 +125,7 @@ def main():
             "iterations": iterations, **metrics,
         })
         print(f"{label:8s} 2023 expanded RMSE={metrics['overall_rmse_pp']:.6f} pp")
-    # Regularization was chosen by 2023 overall MAE before the switch to RMSE. Keep it so the fitted models stay frozen.
-    selected = min(candidates, key=lambda model: model["overall_mae_pp"])
+    selected = locked(candidates)
     save(args.models_dir / "expanded_pick_share.json", {
         "model": "expanded_conditional_logit",
         "features": list(FEATURES),

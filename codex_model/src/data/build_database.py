@@ -11,6 +11,7 @@ from join_team_weeks import YAHOO_TO_NFLVERSE
 
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = ROOT.parent
 FEATURE_FILES = (
     "training_2010_2022_features.csv",
     "tuning_2023_features.csv",
@@ -113,7 +114,7 @@ def verify_database(connection):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
+    parser.add_argument("--data-dir", type=Path, default=REPO / "data")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--replace", action="store_true", help="Rebuild an existing database from CSVs.")
     args = parser.parse_args()

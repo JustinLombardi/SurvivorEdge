@@ -9,10 +9,11 @@ import numpy as np
 from train_expanded_model import (
     FIT_QUERY, TEST_QUERY, describe_weeks, fit_weights, group_weeks, predict_week, save,
 )
-from train_odds_baseline import PENALTIES, evaluate, read_rows
+from train_odds_baseline import PENALTIES, evaluate, locked, read_rows
 
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = ROOT.parent
 THRESHOLD = 0.80
 FEATURE_SCALES = (1.0, 0.10)
 
@@ -80,9 +81,9 @@ def compare(weeks, baseline_weight, weights):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--database", type=Path, default=ROOT / "data" / "survivoredge.sqlite3")
+    source.add_argument("--database", type=Path, default=REPO / "data" / "survivoredge.sqlite3")
     source.add_argument("--railway", action="store_true")
-    parser.add_argument("--models-dir", type=Path, default=ROOT / "models")
+    parser.add_argument("--models-dir", type=Path, default=REPO / "results" / "codex")
     args = parser.parse_args()
 
     baseline = json.loads((args.models_dir / "odds_only_baseline.json").read_text(encoding="utf-8"))
@@ -97,8 +98,7 @@ def main():
             "slope_at_or_below_threshold": weights[0], "slope_above_threshold": weights[1],
             **evaluate(tuning, weights, predict_week),
         })
-    # Regularization was chosen by 2023 overall MAE before the switch to RMSE. Keep it so the fitted models stay frozen.
-    selected = min(candidates, key=lambda candidate: candidate["overall_mae_pp"])
+    selected = locked(candidates)
     weights = [selected["slope_at_or_below_threshold"], selected["slope_above_threshold"]]
     artifact = {
         "model": "monotone_favorite_conditional_logit",

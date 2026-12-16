@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 
-DATA = Path(__file__).resolve().parents[2] / "data"
+DATA = Path(__file__).resolve().parents[3] / "data"
 SPLITS = (
     ("training/verified_training_data_2010_2022.csv", "training_2010_2022_features.csv"),
     ("tuning/verified_tuning_data_2023.csv", "tuning_2023_features.csv"),

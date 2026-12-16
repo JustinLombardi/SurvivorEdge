@@ -1,0 +1,45 @@
+SurvivorEdge AI Prompts
+
+These prompts are cleaned-up summaries of requests made during the project conversation. They are not a verbatim transcript.
+
+1. Project planning
+Read the project proposal and identify the decisions we need to make before building the models.
+
+2. Data collection
+Find a survivor pool source with enough historical weekly pick-share data to train and evaluate the model.
+
+3. Odds availability
+Check whether historical betting odds are available before kickoff and explain how using closing odds affects the project.
+
+4. Data integration and cleaning
+Join the Yahoo pick-share data with NFL game data, standardize team names, and identify incomplete weeks.
+
+5. Data documentation
+Document the data rules, cleaning steps, transformations, and training, validation, and testing splits.
+
+6. Baseline model
+Implement a conditional logit pick-share model using only betting-derived win probability.
+
+7. Model improvements
+Compare the baseline with models that include additional features, such as heavy-favorite effects and pick history.
+
+8. Model evaluation
+Evaluate the models on held-out weeks and explain whether the improvements are consistent.
+
+9. Monte Carlo simulation
+Simulate opponents' selections using predicted pick shares and game outcomes using win probabilities to calculate expected payoff.
+
+10. Recommendations
+Return two safe picks, a best-edge pick, and a biggest-payoff pick while accounting for teams the user has already selected.
+
+11. Database setup
+Create the PostgreSQL tables and a script to populate Railway with the processed project data.
+
+12. Interactive demo
+Add a notebook section where I enter previous picks and the number of remaining players and receive four recommendations.
+
+13. Demo explanation
+Save a sample scenario in the notebook and add comments explaining the Monte Carlo simulation.
+
+14. Presentation preparation
+Explain the project topic by topic, including collection, integration, cleaning, transformation, visualization, and ETL, with diagrams.

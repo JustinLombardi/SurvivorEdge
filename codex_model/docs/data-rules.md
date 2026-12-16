@@ -7,4 +7,4 @@
 - **Season splits.** Train on 2010–2022, tune on 2023, and test separately on 2024 and 2025 Weeks 1–11. The demo uses 2024 Week 8.
 - **Team strength.** Calculate SRS using games from earlier weeks of the same season. Set the SRS difference to zero in Week 1.
 
-See the [weekly audit](../data/audits/weekly_audit_2010_2025.csv) for usable weeks and exclusions.
+See the [weekly audit](../../data/audits/weekly_audit_2010_2025.csv) for usable weeks and exclusions.

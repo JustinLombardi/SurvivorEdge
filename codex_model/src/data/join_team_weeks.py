@@ -7,7 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 
-DATA = Path(__file__).resolve().parents[2] / "data"
+DATA = Path(__file__).resolve().parents[3] / "data"
 YAHOO_TO_NFLVERSE = {"LAR": "LA", "WSH": "WAS"}
 
 

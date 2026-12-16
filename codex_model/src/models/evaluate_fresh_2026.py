@@ -14,6 +14,7 @@ from train_pick_history_model import WEIGHT_NAMES, with_pick_history
 
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = ROOT.parent
 sys.path.insert(0, str(ROOT / "src" / "data"))
 from build_features import implied_probability, read_csv
 
@@ -45,8 +46,8 @@ def load_weights(path, names):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path,
-                        default=ROOT / "data/processed/test/fresh_test_2026_weeks_01_09.csv")
-    parser.add_argument("--models-dir", type=Path, default=ROOT / "models")
+                        default=REPO / "data/processed/test/fresh_test_2026_weeks_01_09.csv")
+    parser.add_argument("--models-dir", type=Path, default=REPO / "results" / "codex")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
