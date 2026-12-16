@@ -1,17 +1,16 @@
 # SurvivorEdge · Codex model
 
-SurvivorEdge predicts weekly NFL survivor pick shares (a regression task scored by RMSE, with MAE as a secondary metric) and uses a one-week simulation to compare safe and strategic picks.
+SurvivorEdge predicts weekly NFL survivor pick shares (a regression task scored by RMSE in percentage points) and uses a one-week simulation to compare safe and strategic picks.
 
-| Folder | Purpose |
+| Path | Purpose |
 | --- | --- |
-| `data/raw/` | Source extracts from nflverse and Yahoo's reported pick shares on SurvivorGrid. |
-| `data/processed/` | Joined team-week tables and separate folders for training, tuning, testing, and the demo. |
-| `data/audits/` | Weekly coverage checks and exclusion reasons. |
 | `src/data/` | Data joining and validation. |
 | `src/models/` | Pick-share model fitting, tuning, and evaluation. |
 | `src/simulation/` | One-week pool simulation and recommendation rules. |
-| `notebooks/` | Held-out demo and results. |
-| `docs/` | Project decisions and scope. |
+| `sql/` | Database schema. |
+| `docs/` | Project decisions, data rules, database, and simulator guides. |
+
+The scripts read the shared [data](../data/) at the repository root and save their results to [results/codex/](../results/codex/). The demo notebook is in [notebooks/](../notebooks/).
 
 Use Python 3.12 or later. Install the dependencies from the `codex_model` folder.
 
@@ -29,7 +28,7 @@ python src/data/join_team_weeks.py
 
 See the [data rules](docs/data-rules.md) for source, filtering, and split details.
 
-See the [model comparison guide](docs/model-comparison.md) for features, tuning settings, and evaluation metrics (RMSE primary, MAE secondary).
+See the [model comparison guide](../results/codex/model-comparison.md) for features, tuning settings, and evaluation metrics (RMSE only).
 
 Build the feature files with NumPy installed.
 
@@ -37,7 +36,7 @@ Build the feature files with NumPy installed.
 python src/data/build_features.py
 ```
 
-The script writes one CSV per split to `data/processed/features/`.
+The script writes one CSV per split to `data/processed/features/` at the repository root.
 
 See the [database guide](docs/database.md) for the SQL schema, rebuild command, and example queries.
 

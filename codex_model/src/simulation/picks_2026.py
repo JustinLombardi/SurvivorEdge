@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from run_survivor import (
-    ROOT,
+    REPO,
     TRIALS,
     load_models,
     load_slates,
@@ -15,7 +15,7 @@ from run_survivor import (
 )
 
 
-SLATES = ROOT / "data/processed/test/fresh_test_2026_weeks_01_09.csv"
+SLATES = REPO / "data/processed/test/fresh_test_2026_weeks_01_09.csv"
 LABELS = (("safest", "Safest"), ("second_safest", "2nd safest"),
           ("best_edge", "Best edge"), ("riskiest", "Riskiest"))
 MODEL_NAMES = {"odds_only": "80% odds-only", "pick_history": "80% with pick history"}

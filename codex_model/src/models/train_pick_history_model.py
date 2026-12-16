@@ -8,10 +8,11 @@ from pathlib import Path
 from train_expanded_model import FIT_QUERY, TEST_QUERY, describe_weeks, group_weeks, predict_week, save
 from train_monotone_favorite_model import FEATURE_SCALES as ODDS_SCALES
 from train_monotone_favorite_model import THRESHOLD, bend, fit_nonnegative_slopes
-from train_odds_baseline import PENALTIES, evaluate, read_rows
+from train_odds_baseline import PENALTIES, evaluate, locked, read_rows
 
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = ROOT.parent
 FEATURE_SCALES = (*ODDS_SCALES, 1.0)
 WEIGHT_NAMES = (
     "slope_at_or_below_threshold", "slope_above_threshold", "prior_pick_share_weight",
@@ -42,9 +43,9 @@ def compare(weeks, reference, weights):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--database", type=Path, default=ROOT / "data" / "survivoredge.sqlite3")
+    source.add_argument("--database", type=Path, default=REPO / "data" / "survivoredge.sqlite3")
     source.add_argument("--railway", action="store_true")
-    parser.add_argument("--models-dir", type=Path, default=ROOT / "models")
+    parser.add_argument("--models-dir", type=Path, default=REPO / "results" / "codex")
     args = parser.parse_args()
 
     artifact = (args.models_dir / "monotone_80pct_experiment.json").read_text(encoding="utf-8")
@@ -62,8 +63,7 @@ def main():
             **dict(zip(WEIGHT_NAMES, weights)),
             **evaluate(tuning, weights, predict_week),
         })
-    # Regularization was chosen by 2023 overall MAE before the switch to RMSE. Keep it so the fitted models stay frozen.
-    selected = min(candidates, key=lambda candidate: candidate["overall_mae_pp"])
+    selected = locked(candidates)
     weights = [selected[name] for name in WEIGHT_NAMES]
 
     test = with_pick_history(group_weeks(read_rows(args.database, args.railway, TEST_QUERY))["test"])

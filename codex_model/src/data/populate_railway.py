@@ -11,6 +11,7 @@ from build_database import verify_database
 
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = ROOT.parent
 TABLES = (
     ("teams", "team_code"),
     ("games", "game_id"),
@@ -56,7 +57,7 @@ def load_table(cursor, sql, table, key, columns, rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=ROOT / "data" / "survivoredge.sqlite3")
+    parser.add_argument("--source", type=Path, default=REPO / "data" / "survivoredge.sqlite3")
     args = parser.parse_args()
     try:
         import psycopg

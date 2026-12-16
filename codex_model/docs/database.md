@@ -1,6 +1,6 @@
 # SurvivorEdge database
 
-The populated SQLite database is `data/survivoredge.sqlite3`. Its schema is in `sql/schema.sql`. From the `codex_model` folder, run:
+The populated SQLite database is `data/survivoredge.sqlite3` at the repository root. Its schema is in `codex_model/sql/schema.sql`. From the `codex_model` folder, run:
 
 ```powershell
 python src/data/build_database.py
@@ -41,7 +41,7 @@ The view also exposes the `tuning` and `test` splits. Use the season to distingu
 
 ## Populate Railway PostgreSQL
 
-Create the tables and view on Railway using `sql/schema.sql` first. For a private PostgreSQL service, open a tunnel from the local SurvivorEdge checkout linked to your Railway project and environment.
+Create the tables and view on Railway using `codex_model/sql/schema.sql` first. For a private PostgreSQL service, open a tunnel from the local SurvivorEdge checkout linked to your Railway project and environment.
 
 ```powershell
 railway connect --tunnel-only

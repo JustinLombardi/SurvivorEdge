@@ -26,6 +26,6 @@ python src/simulation/picks_2026.py --pool-size 25
 
 Like the benchmark, each week is independent with no used teams. Add `--week N` to show one week, `--seed` to change the simulation seed, or `--output PATH` to save the full results as JSON.
 
-The [2026 results](../models/survivor_benchmark_2026_weeks_01_09.json) include each selection and score. The [Week 8 demo](../models/survivor_demo_2024_week_08.json) includes each recommendation's win probability, predicted share, and simulated payoff. Add `--output PATH` to either command to save its JSON output. Use `--seed` to check sensitivity to the simulation. The trial count is fixed at 100,000.
+The [2026 results](../../results/codex/survivor_benchmark_2026_weeks_01_09.json) include each selection and score. The [Week 8 demo](../../results/codex/survivor_demo_2024_week_08.json) includes each recommendation's win probability, predicted share, and simulated payoff. Add `--output PATH` to either command to save its JSON output. Use `--seed` to check sensitivity to the simulation. The trial count is fixed at 100,000.
 
-The [runnable demo notebook](../notebooks/SurvivorEdge_Demo.ipynb) combines the model comparisons, editable Week 8 pool inputs, and the 2026 benchmark.
+The [runnable demo notebook](../../notebooks/SurvivorEdge_Demo.ipynb) combines the model comparisons, editable Week 8 pool inputs, and the 2026 benchmark.

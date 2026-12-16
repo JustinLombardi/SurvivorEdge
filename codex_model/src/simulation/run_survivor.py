@@ -11,6 +11,7 @@ from one_week import TRIALS, draw_week, rank_picks, realized_score
 
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = ROOT.parent
 sys.path.insert(0, str(ROOT / "src" / "data"))
 sys.path.insert(0, str(ROOT / "src" / "models"))
 from build_features import implied_probability, read_csv
@@ -50,8 +51,8 @@ def recommendations(key, weeks, games, model_slates, models, args, used):
 
 def load_models():
     """Load both frozen opponent models and their SHA-256 file hashes."""
-    odds, odds_hash = load_weights(ROOT / "models/monotone_80pct_experiment.json", WEIGHT_NAMES[:2])
-    history, history_hash = load_weights(ROOT / "models/pick_history_experiment.json", WEIGHT_NAMES)
+    odds, odds_hash = load_weights(REPO / "results/codex/monotone_80pct_experiment.json", WEIGHT_NAMES[:2])
+    history, history_hash = load_weights(REPO / "results/codex/pick_history_experiment.json", WEIGHT_NAMES)
     return {"odds_only": odds, "pick_history": history}, {"odds_only": odds_hash, "pick_history": history_hash}
 
 
@@ -62,7 +63,7 @@ def model_slates_for(weeks):
 def load_winners_2026():
     """Return (week, team) for every 2026 game winner. Ties have no winner."""
     winners = set()
-    for game in read_csv(ROOT / "data/raw/nflverse_2026_weeks_01_09.csv"):
+    for game in read_csv(REPO / "data/raw/nflverse_2026_weeks_01_09.csv"):
         away, home = int(game["away_score"]), int(game["home_score"])
         if away != home:
             winners.add((int(game["week"]), game["away_team"] if away > home else game["home_team"]))
@@ -124,7 +125,7 @@ def main():
     models, hashes = load_models()
     file = ("features/test_2024_features.csv" if args.mode == "demo"
             else "test/fresh_test_2026_weeks_01_09.csv")
-    weeks, games = load_slates(ROOT / "data/processed" / file)
+    weeks, games = load_slates(REPO / "data/processed" / file)
     model_slates = model_slates_for(weeks)
     report = {
         "mode": args.mode, "pool_size": args.pool_size, "trials_per_week": TRIALS,

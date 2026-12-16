@@ -1,0 +1,26 @@
+{
+  "2024": {
+    "weeks": 18,
+    "rows": 544,
+    "baseline": {
+      "overall_rmse_pp": 4.439924341531249,
+      "top_three_rmse_pp": 12.008682541981122
+    },
+    "expanded": {
+      "overall_rmse_pp": 4.449986716704864,
+      "top_three_rmse_pp": 12.118811491106138
+    }
+  },
+  "2025": {
+    "weeks": 11,
+    "rows": 328,
+    "baseline": {
+      "overall_rmse_pp": 4.16769349087405,
+      "top_three_rmse_pp": 11.426304088556677
+    },
+    "expanded": {
+      "overall_rmse_pp": 4.18986707617663,
+      "top_three_rmse_pp": 11.556955942850829
+    }
+  }
+}

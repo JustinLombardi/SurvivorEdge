@@ -166,11 +166,19 @@ RMSE also fits the problem. Most teams draw almost no picks and are easy to pred
 
 Keep the penalty choices made with 2023 overall MAE. Re-selecting by RMSE would favor stronger penalties for most models and change the fitted weights after the 2026 test had been scored. The difference on 2026 is small: 3.24 pp overall RMSE for the pick-history model with the kept weights against 3.25 pp with RMSE-selected weights. Adding the RMSE fields changed the saved model files' hashes, not their weights.
 
-| 2026 Weeks 1–9 (frozen models) | Overall RMSE (pp) | Top-three RMSE (pp) | Overall MAE (pp) | Top-three MAE (pp) |
-| --- | ---: | ---: | ---: | ---: |
-| Original odds-only | 3.79 | 10.44 | 1.78 | 8.53 |
-| 80% odds-only | 3.87 | 10.40 | 1.81 | 8.90 |
-| 80% with prior pick history | 3.24 | 9.11 | 1.45 | 7.55 |
+| 2026 Weeks 1–9 (frozen models) | Overall RMSE (pp) | Top-three RMSE (pp) |
+| --- | ---: | ---: |
+| Original odds-only | 3.79 | 10.44 |
+| 80% odds-only | 3.87 | 10.40 |
+| 80% with prior pick history | 3.24 | 9.11 |
+
+*MAE as a secondary metric is superseded by decision 23.*
+
+### 23. Report RMSE only
+
+Every model comparison reports RMSE in percentage points and nothing else: overall RMSE across all eligible team-week rows, and RMSE on the three most-picked teams each week. MAE is no longer calculated, saved, or shown, so every comparison uses the same metric.
+
+The penalty choice stays as decision 22 left it. Every model uses the no-penalty setting, and the scripts now keep that setting directly instead of re-picking it by MAE, so the fitted weights and the 2026 results are unchanged. Removing the MAE fields changed the saved model files' hashes again, not their weights.
 
 ### What the team still needs to resolve
 

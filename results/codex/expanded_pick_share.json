@@ -32,9 +32,7 @@
     },
     "iterations": 6,
     "overall_rmse_pp": 5.951719638977784,
-    "top_three_rmse_pp": 15.242761212790315,
-    "overall_mae_pp": 2.4302066919330056,
-    "top_three_mae_pp": 11.826855836767587
+    "top_three_rmse_pp": 15.242761212790315
   },
   "candidates": [
     {
@@ -47,9 +45,7 @@
       },
       "iterations": 6,
       "overall_rmse_pp": 5.951719638977784,
-      "top_three_rmse_pp": 15.242761212790315,
-      "overall_mae_pp": 2.4302066919330056,
-      "top_three_mae_pp": 11.826855836767587
+      "top_three_rmse_pp": 15.242761212790315
     },
     {
       "setting": "light",
@@ -61,9 +57,7 @@
       },
       "iterations": 6,
       "overall_rmse_pp": 5.922754580367015,
-      "top_three_rmse_pp": 15.19435005852102,
-      "overall_mae_pp": 2.4317187013216497,
-      "top_three_mae_pp": 11.82059546037567
+      "top_three_rmse_pp": 15.19435005852102
     },
     {
       "setting": "moderate",
@@ -75,9 +69,7 @@
       },
       "iterations": 5,
       "overall_rmse_pp": 5.741725064278044,
-      "top_three_rmse_pp": 14.954548498769274,
-      "overall_mae_pp": 2.4495073100480957,
-      "top_three_mae_pp": 11.776011567355953
+      "top_three_rmse_pp": 14.954548498769274
     }
   ]
 }
