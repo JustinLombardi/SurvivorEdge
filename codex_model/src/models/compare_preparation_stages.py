@@ -48,9 +48,7 @@ def training_slates(weeks, transformed=False):
     return result
 
 
-def main():
-    joined, clean = load_training()
-    prepared = training_slates(clean, transformed=True)
+def load_test_slates():
     tests = read_weeks(REPO / "data/processed/test/fresh_test_2026_weeks_01_09.csv")
     probability_slates = {
         key: [(team, features[0], share) for team, features, share in rows]
@@ -63,35 +61,48 @@ def main():
     raw_test = {key: [(team, odds[key, team], share) for team, _, share in rows]
                 for key, rows in tests.items()}
 
-    result = {
-        "test": "2026 Weeks 1–9",
-        "test_weeks": len(tests),
-        "test_rows": sum(map(len, tests.values())),
-        "metric": "Overall RMSE in percentage points on common normalized targets",
-        "stages": [],
+    return tests, probability_slates, raw_test
+
+
+def score_odds_stage(name, training, evaluation):
+    weight = fit_weight(training, 0.0)
+    return {
+        "stage": name, "training_weeks": len(training),
+        "training_rows": sum(map(len, training.values())),
+        "weights": {"odds": weight}, **evaluate(evaluation, weight),
     }
-    for name, training, evaluation in (
-        ("Before preparation", training_slates(joined), raw_test),
-        ("After cleaning", training_slates(clean), raw_test),
-        ("After transformation", prepared, probability_slates),
-    ):
-        weight = fit_weight(training, 0.0)
-        result["stages"].append({
-            "stage": name, "training_weeks": len(training),
-            "training_rows": sum(map(len, training.values())),
-            "weights": {"odds": weight}, **evaluate(evaluation, weight),
-        })
+
+
+def score_final_stage(prepared, tests):
     history_train = with_pick_history({
         key: [(team, (probability,), share) for team, probability, share in rows]
         for key, rows in prepared.items()
     })
     weights = fit_nonnegative_slopes(history_train, 0.0, FEATURE_SCALES)
-    result["stages"].append({
+    return {
         "stage": "After feature selection", "training_weeks": len(history_train),
         "training_rows": sum(map(len, history_train.values())),
         "weights": dict(zip(WEIGHT_NAMES, weights)),
         **evaluate(with_pick_history(tests), weights, predict_week),
-    })
+    }
+
+
+def main():
+    joined, clean = load_training()
+    prepared = training_slates(clean, transformed=True)
+    tests, probability_slates, raw_test = load_test_slates()
+    result = {
+        "test": "2026 Weeks 1–9",
+        "test_weeks": len(tests),
+        "test_rows": sum(map(len, tests.values())),
+        "metric": "Overall RMSE in percentage points on common normalized targets",
+        "stages": [
+            score_odds_stage("Before preparation", training_slates(joined), raw_test),
+            score_odds_stage("After cleaning", training_slates(clean), raw_test),
+            score_odds_stage("After transformation", prepared, probability_slates),
+            score_final_stage(prepared, tests),
+        ],
+    }
     baseline = result["stages"][0]["overall_rmse_pp"]
     for row in result["stages"]:
         row["delta_from_baseline_pp"] = row["overall_rmse_pp"] - baseline

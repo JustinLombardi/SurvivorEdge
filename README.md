@@ -17,20 +17,21 @@ Predicting how a survivor pool's entries split across NFL teams each week (COMP 
 
 ## LLMs used
 
-- **OpenAI Codex**: data discovery, integration, cleaning, modeling, evaluation, the simulator, and the demo. Its prompts are in [prompts/codex/](prompts/codex/) and its pipeline is in [codex_model/](codex_model/).
+- **OpenAI Codex**: data discovery, integration, cleaning, modeling, evaluation, the simulator, and the demo. Its prompts are in [the combined prompt and response file](prompts/codex%20prompt%20response.txt) and its pipeline is in [codex_model/](codex_model/).
 
 Each LLM's pipeline lives in its own folder and is trained and tested on the same data splits so their results can be compared.
 
 ## Colab notebook
 
-- TODO: add the Colab link. A copy of the final notebook is in [notebooks/SurvivorEdge_Demo.ipynb](notebooks/SurvivorEdge_Demo.ipynb).
+- [Codex submission notebook](notebooks/SurvivorEdge_Codex.ipynb) runs the agreed pipeline stage by stage and verifies the cumulative RMSE scores. The final shared Colab link is pending.
+- [SurvivorEdge demo](notebooks/SurvivorEdge_Demo.ipynb) shows the model experiments and recommendation simulator.
 
 ## Repository structure
 
 | Path | Contents |
 | --- | --- |
 | [`data/`](data/) | See [data/README.md](data/README.md) for the files before and after each processing step. Raw nflverse and Yahoo extracts, processed training, tuning and test splits, weekly audits, and the SQLite database. Shared by every LLM's pipeline. |
-| [`prompts/`](prompts/) | Prompts and LLM responses, organized by LLM and by project stage. |
+| [`prompts/`](prompts/) | One text file with the Codex and ChatGPT exchanges and a Codex index by stage. |
 | [`notebooks/`](notebooks/) | Copy of the final Colab notebook. |
 | [`results/`](results/) | Model comparison tables and saved results, one folder per LLM. See [results/README.md](results/README.md) for the baseline, the final model and the improvement table in one place. The full Codex comparison is in [results/codex/model-comparison.md](results/codex/model-comparison.md). |
 | [`codex_model/`](codex_model/) | The Codex pipeline's code: scripts, SQL schema, and docs. See its [README](codex_model/README.md). |
