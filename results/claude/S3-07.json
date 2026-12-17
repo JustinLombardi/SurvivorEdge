@@ -1,0 +1,80 @@
+{
+  "id": "S3-07",
+  "stage": "3 Modeling",
+  "change": "Recency weights, half-life 10 seasons",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "Softmax (mse) [wp_week_z + week_frac + cum_share + z_x_avail + z_x_week + avail_x_week], offset avail_log (coef 1)",
+  "new_label": "Softmax (mse) [wp_week_z + week_frac + cum_share + z_x_avail + z_x_week + avail_x_week], offset avail_log (coef 1), weights recency_h10",
+  "baseline": {
+    "rmse": 4.14580367118649,
+    "top3_rmse": 11.790110877313847,
+    "mae": 1.7033668363020014,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 4.095364007402361,
+    "top3_rmse": 11.649312978254379,
+    "mae": 1.6942873745846154,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.050439663784128896,
+    "top3_rmse": -0.14079789905946782,
+    "mae": -0.00907946171738594
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.0764826422707009,
+      -0.02419152095891867
+    ],
+    "top3_rmse": [
+      -0.2254159506435355,
+      -0.06336682799564959
+    ],
+    "mae": [
+      -0.018803603577376888,
+      0.000995428162050163
+    ]
+  },
+  "kept": "No (not the best half-life)",
+  "details": {
+    "spec": {
+      "kind": "softmax",
+      "loss": "mse",
+      "features": [
+        "wp_week_z",
+        "week_frac",
+        "cum_share",
+        "z_x_avail",
+        "z_x_week",
+        "avail_x_week"
+      ],
+      "offset": "avail_log",
+      "weight": "recency_h10"
+    },
+    "model": {
+      "loss": "mse",
+      "offset": "avail_log",
+      "weight": "recency_h10",
+      "converged": true,
+      "coef_standardized": {
+        "wp_week_z": 2.388001133870476,
+        "week_frac": -8.524951616720348e-16,
+        "cum_share": -0.37219009279267096,
+        "z_x_avail": 0.17287184633025568,
+        "z_x_week": -0.0036231756182693834,
+        "avail_x_week": -0.8094038969547257
+      },
+      "coef_raw_units": {
+        "wp_week_z": 2.4286735957009817,
+        "week_frac": -2.8972362698667074e-15,
+        "cum_share": -1.240491343182473,
+        "z_x_avail": 0.16386539060428834,
+        "z_x_week": -0.006061091543528922,
+        "avail_x_week": -1.065069454604122
+      }
+    }
+  }
+}

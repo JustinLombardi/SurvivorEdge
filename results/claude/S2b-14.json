@@ -1,0 +1,48 @@
+{
+  "id": "S2b-14",
+  "stage": "2b Transformation",
+  "change": "Round 2 pair vs best round 1 single (moneylines winsorized to +/-1500, target share)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "BaselineOLS, moneylines winsorized to +/-1500, target share, train 2019-2022",
+  "new_label": "BaselineOLS, no-vig win probability standardized within the week, target log(share + 0.1), train 2019-2022",
+  "baseline": {
+    "rmse": 6.330711862021883,
+    "top3_rmse": 17.795599216853507,
+    "mae": 3.186829059765263,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 5.275753803752514,
+    "top3_rmse": 14.266282645392954,
+    "mae": 2.4255522127508136,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -1.054958058269369,
+    "top3_rmse": -3.529316571460553,
+    "mae": -0.7612768470144493
+  },
+  "diff_ci95": {
+    "rmse": [
+      -1.8937584114753792,
+      -0.30206507998151616
+    ],
+    "top3_rmse": [
+      -5.9568745569013934,
+      -1.2936985502237996
+    ],
+    "mae": [
+      -1.1063180386543696,
+      -0.44581704236920566
+    ]
+  },
+  "kept": "Yes",
+  "details": {
+    "best_single": [
+      "winsor1500",
+      null
+    ]
+  }
+}

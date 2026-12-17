@@ -1,0 +1,50 @@
+{
+  "id": "S2a-02",
+  "stage": "2a Cleaning",
+  "change": "Rule: Weekly reported total must be 98-102% (baseline: rule undone, no window check)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "BaselineOLS on cleaned data with this rule undone (6654 train rows)",
+  "new_label": "BaselineOLS on fully cleaned data (6654 train rows)",
+  "baseline": {
+    "rmse": 6.314460018984598,
+    "top3_rmse": 18.102020564308805,
+    "mae": 3.238026040540275,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 6.314460018984597,
+    "top3_rmse": 18.102020564308802,
+    "mae": 3.238026040540275,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -8.881784197001252e-16,
+    "top3_rmse": -3.552713678800501e-15,
+    "mae": 0.0
+  },
+  "diff_ci95": {
+    "rmse": [
+      -8.881784197001252e-16,
+      8.881784197001252e-16
+    ],
+    "top3_rmse": [
+      -3.552713678800501e-15,
+      0.0
+    ],
+    "mae": [
+      -8.881784197001252e-16,
+      0.0
+    ]
+  },
+  "kept": "Yes (required)",
+  "details": {
+    "undone": {
+      "sum_window": null
+    },
+    "baseline_train_rows": 6654,
+    "new_train_rows": 6654,
+    "training_data_identical": true
+  }
+}

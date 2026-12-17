@@ -1,0 +1,63 @@
+{
+  "id": "S2b-05",
+  "stage": "2b Transformation",
+  "change": "Round 1, feature transformation alone: no-vig win probability, target share",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "BaselineOLS, raw moneylines, train 2019-2022",
+  "new_label": "BaselineOLS, no-vig win probability, target share, train 2019-2022",
+  "baseline": {
+    "rmse": 6.2811287931253394,
+    "top3_rmse": 17.74080119041749,
+    "mae": 3.165169845137263,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 6.538231922178823,
+    "top3_rmse": 19.018745261992425,
+    "mae": 3.386788112908843,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": 0.2571031290534833,
+    "top3_rmse": 1.277944071574936,
+    "mae": 0.2216182677715799
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.07450097514433385,
+      0.617509576879549
+    ],
+    "top3_rmse": [
+      0.4224710765533417,
+      2.251976998277679
+    ],
+    "mae": [
+      0.03724284395076804,
+      0.41783762197631563
+    ]
+  },
+  "kept": "No",
+  "details": {
+    "features": [
+      "win_prob"
+    ],
+    "log_offset": null,
+    "model": {
+      "intercept": -7.90604251559378,
+      "log_offset": null,
+      "coef": {
+        "win_prob": 22.447156121234954
+      }
+    },
+    "baseline_model": {
+      "intercept": 1.8260706414609889,
+      "log_offset": null,
+      "coef": {
+        "team_closing_moneyline": -0.03513688529674122,
+        "opponent_closing_moneyline": -0.021209302712736022
+      }
+    }
+  }
+}

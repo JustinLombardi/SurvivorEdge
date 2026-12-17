@@ -1,0 +1,52 @@
+{
+  "id": "S2b-16",
+  "stage": "2b Transformation",
+  "change": "Window re-test, kept pipeline: train 2013-2022 (baseline: 2019-2022)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "BaselineOLS, no-vig win probability standardized within the week, target log(share + 0.1), train 2019-2022",
+  "new_label": "BaselineOLS, no-vig win probability standardized within the week, target log(share + 0.1), train 2013-2022",
+  "baseline": {
+    "rmse": 5.275753803752514,
+    "top3_rmse": 14.266282645392954,
+    "mae": 2.4255522127508136,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 5.276938589914489,
+    "top3_rmse": 14.308291391349494,
+    "mae": 2.439357209405762,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": 0.0011847861619749267,
+    "top3_rmse": 0.04200874595654014,
+    "mae": 0.013804996654948276
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.020415721260685915,
+      0.026202127965477055
+    ],
+    "top3_rmse": [
+      -0.022829670438463578,
+      0.11356097811300696
+    ],
+    "mae": [
+      0.003945445208667253,
+      0.024120726092186715
+    ]
+  },
+  "kept": "No",
+  "details": {
+    "train_start": 2013,
+    "candidates_2023_rmse": {
+      "2010": 5.2768664048965155,
+      "2013": 5.276938589914489,
+      "2016": 5.276844743446727,
+      "2019": 5.275753803752514,
+      "2021": 5.276471137723383
+    }
+  }
+}

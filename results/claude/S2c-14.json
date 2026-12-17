@@ -1,0 +1,60 @@
+{
+  "id": "S2c-14",
+  "stage": "2c Feature selection",
+  "change": "Single: add rest_diff (rest days minus opponent's rest days)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "OLS on log(share + 0.1), features wp_week_z, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1), features wp_week_z + rest_diff, train 2010-2022",
+  "baseline": {
+    "rmse": 5.2768664048965155,
+    "top3_rmse": 14.305646666610423,
+    "mae": 2.4383804682869035,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 5.2797021788130225,
+    "top3_rmse": 14.29009667165455,
+    "mae": 2.4386827116816185,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": 0.002835773916507023,
+    "top3_rmse": -0.015549994955872393,
+    "mae": 0.0003022433947150738
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.011600676958905941,
+      0.0182646155331007
+    ],
+    "top3_rmse": [
+      -0.05914174284610465,
+      0.036143228471687015
+    ],
+    "mae": [
+      -0.007411385951652793,
+      0.008913197799273168
+    ]
+  },
+  "kept": "No",
+  "details": {
+    "feature": "rest_diff",
+    "model": {
+      "intercept": -0.5537949377018098,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.501797364044164,
+        "rest_diff": -0.010525860919577938
+      }
+    },
+    "baseline_model": {
+      "intercept": -0.5537949377018098,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814
+      }
+    }
+  }
+}

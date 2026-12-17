@@ -1,0 +1,65 @@
+{
+  "id": "S3-10",
+  "stage": "3 Modeling",
+  "change": "Gradient boosting, 15 leaves x 200 trees",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "Softmax (mse) [wp_week_z + week_frac + cum_share + z_x_avail + z_x_week + avail_x_week], offset avail_log (coef 1), weights recency_h3",
+  "new_label": "GBM Poisson 15 leaves x 200 trees [wp_week_z + week_frac + cum_share + z_x_avail + z_x_week + avail_x_week + avail_log], weights recency_h3",
+  "baseline": {
+    "rmse": 4.018627444788693,
+    "top3_rmse": 11.427902957466396,
+    "mae": 1.685335576804814,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 3.8899767893996984,
+    "top3_rmse": 10.56214251077842,
+    "mae": 1.6242361009906894,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.128650655388995,
+    "top3_rmse": -0.8657604466879754,
+    "mae": -0.06109947581412456
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.6926931363410951,
+      0.3244851358942041
+    ],
+    "top3_rmse": [
+      -2.778756950060775,
+      0.6849149413368454
+    ],
+    "mae": [
+      -0.21558222867251303,
+      0.08543180818174162
+    ]
+  },
+  "kept": "No (not the best grid point)",
+  "details": {
+    "spec": {
+      "kind": "gbm",
+      "features": [
+        "wp_week_z",
+        "week_frac",
+        "cum_share",
+        "z_x_avail",
+        "z_x_week",
+        "avail_x_week",
+        "avail_log"
+      ],
+      "leaves": 15,
+      "trees": 200,
+      "weight": "recency_h3"
+    },
+    "model": {
+      "model": "HistGradientBoostingRegressor(poisson)",
+      "max_leaf_nodes": 15,
+      "max_iter": 200,
+      "learning_rate": 0.05
+    }
+  }
+}

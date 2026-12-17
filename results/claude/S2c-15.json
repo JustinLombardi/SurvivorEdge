@@ -1,0 +1,60 @@
+{
+  "id": "S2c-15",
+  "stage": "2c Feature selection",
+  "change": "Single: add week_frac (week number / weeks in season)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "OLS on log(share + 0.1), features wp_week_z, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1), features wp_week_z + week_frac, train 2010-2022",
+  "baseline": {
+    "rmse": 5.2768664048965155,
+    "top3_rmse": 14.305646666610423,
+    "mae": 2.4383804682869035,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 5.276722149493706,
+    "top3_rmse": 14.305301175524292,
+    "mae": 2.4383154582247526,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.00014425540280971205,
+    "top3_rmse": -0.00034549108613113333,
+    "mae": -6.501006215087202e-05
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.00022480671683375864,
+      -8.025078879598803e-05
+    ],
+    "top3_rmse": [
+      -0.0006821128789598063,
+      -7.913575078131187e-05
+    ],
+    "mae": [
+      -0.00012720916847852037,
+      -5.306425631734849e-06
+    ]
+  },
+  "kept": "Yes (selected, step 2)",
+  "details": {
+    "feature": "week_frac",
+    "model": {
+      "intercept": -0.5566229871231936,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814,
+        "week_frac": 0.005318003095778509
+      }
+    },
+    "baseline_model": {
+      "intercept": -0.5537949377018098,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814
+      }
+    }
+  }
+}

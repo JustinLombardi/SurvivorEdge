@@ -1,0 +1,46 @@
+{
+  "final_spec": {
+    "kind": "gbm",
+    "features": [
+      "wp_week_z",
+      "week_frac",
+      "cum_share",
+      "z_x_avail",
+      "z_x_week",
+      "avail_x_week",
+      "avail_log"
+    ],
+    "leaves": 7,
+    "trees": 200,
+    "weight": "recency_h3"
+  },
+  "final_model": {
+    "model": "HistGradientBoostingRegressor(poisson)",
+    "max_leaf_nodes": 7,
+    "max_iter": 200,
+    "learning_rate": 0.05
+  },
+  "final_2023": {
+    "rmse": 3.8195582420098533,
+    "top3_rmse": 10.288214543788158,
+    "mae": 1.6215040117718038,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "stage2_baseline_2023": {
+    "rmse": 4.71276813333824,
+    "top3_rmse": 13.005547836569194,
+    "mae": 2.2227851581857854,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "kept_steps": [
+    "Baseline (end of Stage 2)",
+    "S3-01: Softmax over the week, cross-entropy fit",
+    "S3-02: Softmax fitted by squared error in pp",
+    "S3-03: Add interactions z x avail, z x week, avail x week",
+    "S3-04: Availability as a fixed offset (coefficient 1)",
+    "S3-05: Recency weights, half-life 3 seasons",
+    "S3-08: Gradient boosting, 7 leaves x 200 trees"
+  ]
+}

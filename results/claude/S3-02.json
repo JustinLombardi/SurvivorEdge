@@ -1,0 +1,72 @@
+{
+  "id": "S3-02",
+  "stage": "3 Modeling",
+  "change": "Softmax fitted by squared error in pp",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "Softmax (ce) [wp_week_z + avail_log + week_frac + cum_share]",
+  "new_label": "Softmax (mse) [wp_week_z + avail_log + week_frac + cum_share]",
+  "baseline": {
+    "rmse": 4.476826640386962,
+    "top3_rmse": 12.459580885003051,
+    "mae": 1.8287718421708714,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 4.289137148667625,
+    "top3_rmse": 11.974924306173989,
+    "mae": 1.7731610106427467,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.18768949171933702,
+    "top3_rmse": -0.4846565788290622,
+    "mae": -0.05561083152812474
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.269461876929157,
+      -0.10641876153873606
+    ],
+    "top3_rmse": [
+      -0.6415781676042778,
+      -0.3056093149728498
+    ],
+    "mae": [
+      -0.09239857402027293,
+      -0.018120293167478038
+    ]
+  },
+  "kept": "Yes",
+  "details": {
+    "spec": {
+      "kind": "softmax",
+      "loss": "mse",
+      "features": [
+        "wp_week_z",
+        "avail_log",
+        "week_frac",
+        "cum_share"
+      ]
+    },
+    "model": {
+      "loss": "mse",
+      "offset": null,
+      "weight": null,
+      "converged": true,
+      "coef_standardized": {
+        "wp_week_z": 2.3688560686433187,
+        "avail_log": 0.22010200733237692,
+        "week_frac": -1.3092623520568417e-16,
+        "cum_share": -0.49397369265947966
+      },
+      "coef_raw_units": {
+        "wp_week_z": 2.409202451510272,
+        "avail_log": 0.2468279456306284,
+        "week_frac": -4.449576424234747e-16,
+        "cum_share": -1.646390114541035
+      }
+    }
+  }
+}
