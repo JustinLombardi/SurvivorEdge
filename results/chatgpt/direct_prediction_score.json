@@ -1,0 +1,6 @@
+{
+  "provider": "OpenAI ChatGPT",
+  "model_version": null,
+  "test_rows": 272,
+  "overall_rmse_pp": 3.0343584122500156
+}
