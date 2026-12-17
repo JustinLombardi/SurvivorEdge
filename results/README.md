@@ -73,6 +73,26 @@ Files: [`codex/pick_history_experiment.json`](codex/pick_history_experiment.json
 
 ## Baseline and improvement
 
+### Cumulative preparation against the raw baseline
+
+Every stage was fitted on 2010–2022 with no L2 penalty and scored on the same 272 team-week rows from 2026 Weeks 1–9 using normalized evaluation targets. RMSE and changes are in percentage points.
+
+- **Before preparation.** Join the raw sources, use each team's signed American closing moneyline as the single feature, and fit to the reported Yahoo shares. Keep partial weeks and skip rows missing that team's odds or pick share, since those rows cannot be fitted.
+- **After cleaning.** Apply the existing whole-week audit and keep only complete, usable weeks.
+- **After transformation.** Convert moneylines to implied probabilities, remove the sportsbook margin, and normalize training pick shares within each week.
+- **After feature selection.** Refit the chosen model with the 80% odds cutoff and prior pick history from the same season. The history feature uses only weeks before the prediction week.
+
+| Stage | Training weeks | Training rows | Raw baseline RMSE | Stage RMSE | Change from raw baseline |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before preparation | 223 | 6715 | 5.3896 | 5.3896 | 0.0000 |
+| After cleaning | 221 | 6654 | 5.3896 | 5.3920 | +0.0023 |
+| After transformation | 221 | 6654 | 5.3896 | 3.7938 | -1.5958 |
+| After feature selection | 221 | 6654 | 5.3896 | 3.2375 | -2.1521 |
+
+The transformation and feature selection rows reproduce the saved odds-only and final model scores. The feature selection row measures the combined effect of the 80% odds curve and prior pick history. The comparisons in the next subsection measure changes one at a time.
+
+Run `python codex_model/src/models/compare_preparation_stages.py` from the repo root. See the [saved stage scores and weights](codex/cumulative_preparation_comparison.json).
+
 ### Data preparation
 
 Each step was measured by fitting the baseline model with and without that step, keeping the
