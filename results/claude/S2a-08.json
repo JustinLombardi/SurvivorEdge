@@ -1,0 +1,53 @@
+{
+  "id": "S2a-08",
+  "stage": "2a Cleaning",
+  "change": "Training window: train on 2019-2022 (baseline: 2010-2022)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "BaselineOLS on cleaned 2010-2022 (6654 train rows)",
+  "new_label": "BaselineOLS on cleaned 2019-2022 (2110 train rows)",
+  "baseline": {
+    "rmse": 6.314460018984597,
+    "top3_rmse": 18.102020564308802,
+    "mae": 3.238026040540275,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 6.2811287931253394,
+    "top3_rmse": 17.74080119041749,
+    "mae": 3.165169845137263,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.03333122585925796,
+    "top3_rmse": -0.36121937389131276,
+    "mae": -0.07285619540301225
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.09849241581295778,
+      0.03853870216616484
+    ],
+    "top3_rmse": [
+      -0.5208187554015875,
+      -0.20761596655815182
+    ],
+    "mae": [
+      -0.11485627988054203,
+      -0.032709688136254966
+    ]
+  },
+  "kept": "Yes",
+  "details": {
+    "train_start": 2019,
+    "train_rows": 2110,
+    "selection_rule": "lowest 2023 overall RMSE among candidates, if below 2010-2022",
+    "candidates_2023_rmse": {
+      "2013": 6.324779944448716,
+      "2016": 6.288531447352373,
+      "2019": 6.2811287931253394,
+      "2021": 6.3016583227264125
+    }
+  }
+}

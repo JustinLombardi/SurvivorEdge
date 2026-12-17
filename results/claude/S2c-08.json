@@ -1,0 +1,60 @@
+{
+  "id": "S2c-08",
+  "stage": "2c Feature selection",
+  "change": "Single: add alive_frac (estimated share of entrants still alive)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "OLS on log(share + 0.1), features wp_week_z, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1), features wp_week_z + alive_frac, train 2010-2022",
+  "baseline": {
+    "rmse": 5.2768664048965155,
+    "top3_rmse": 14.305646666610423,
+    "mae": 2.4383804682869035,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 5.278089748792223,
+    "top3_rmse": 14.308148786386878,
+    "mae": 2.4389504765206613,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": 0.0012233438957078846,
+    "top3_rmse": 0.0025021197764552028,
+    "mae": 0.0005700082337578571
+  },
+  "diff_ci95": {
+    "rmse": [
+      0.000497954890722041,
+      0.0020814573141325165
+    ],
+    "top3_rmse": [
+      -0.00023115945280016703,
+      0.006370113772352369
+    ],
+    "mae": [
+      -9.783979551237774e-05,
+      0.0013483557389266042
+    ]
+  },
+  "kept": "No",
+  "details": {
+    "feature": "alive_frac",
+    "model": {
+      "intercept": -0.5680550113916647,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814,
+        "alive_frac": 0.06202455688513739
+      }
+    },
+    "baseline_model": {
+      "intercept": -0.5537949377018098,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814
+      }
+    }
+  }
+}

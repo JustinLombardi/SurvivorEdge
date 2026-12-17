@@ -1,0 +1,45 @@
+{
+  "id": "S3-00",
+  "stage": "3 Modeling",
+  "change": "Reference: Stage 2 pipeline vs the simple Stage 1 baseline",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "BaselineOLS, raw moneylines, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1) [wp_week_z + avail_log + week_frac + cum_share]",
+  "baseline": {
+    "rmse": 6.314460018984597,
+    "top3_rmse": 18.102020564308802,
+    "mae": 3.238026040540275,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 4.71276813333824,
+    "top3_rmse": 13.005547836569194,
+    "mae": 2.2227851581857854,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -1.6016918856463578,
+    "top3_rmse": -5.096472727739608,
+    "mae": -1.0152408823544898
+  },
+  "diff_ci95": {
+    "rmse": [
+      -2.4674906478549494,
+      -0.8351130308945051
+    ],
+    "top3_rmse": [
+      -7.661039498389412,
+      -2.7197155864109432
+    ],
+    "mae": [
+      -1.3626975372820718,
+      -0.7062380746133406
+    ]
+  },
+  "kept": "Reference",
+  "details": {
+    "note": "summary of Stage 2, not a Stage 3 change"
+  }
+}

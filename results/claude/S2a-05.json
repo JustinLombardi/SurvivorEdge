@@ -1,0 +1,52 @@
+{
+  "id": "S2a-05",
+  "stage": "2a Cleaning",
+  "change": "All cleaning rules together (baseline: every rule undone)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "BaselineOLS on integrated, uncleaned data (6715 train rows)",
+  "new_label": "BaselineOLS on fully cleaned data (6654 train rows)",
+  "baseline": {
+    "rmse": 6.314015679536361,
+    "top3_rmse": 18.09982394993943,
+    "mae": 3.23750365119333,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 6.314460018984597,
+    "top3_rmse": 18.102020564308802,
+    "mae": 3.238026040540275,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": 0.0004443394482365193,
+    "top3_rmse": 0.0021966143693710194,
+    "mae": 0.0005223893469450402
+  },
+  "diff_ci95": {
+    "rmse": [
+      0.00020476257788610842,
+      0.0006664856343082003
+    ],
+    "top3_rmse": [
+      0.0016225789917535317,
+      0.002758649606077146
+    ],
+    "mae": [
+      0.00039865544224870764,
+      0.0006538104814633014
+    ]
+  },
+  "kept": "Yes (required)",
+  "details": {
+    "undone": {
+      "drop_incomplete_weeks": false,
+      "sum_window": null,
+      "rescale_to_100": false,
+      "drop_projected_weeks": false
+    },
+    "baseline_train_rows": 6715,
+    "new_train_rows": 6654
+  }
+}

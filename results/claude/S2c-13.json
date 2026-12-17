@@ -1,0 +1,60 @@
+{
+  "id": "S2c-13",
+  "stage": "2c Feature selection",
+  "change": "Single: add neutral (neutral-site game)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "OLS on log(share + 0.1), features wp_week_z, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1), features wp_week_z + neutral, train 2010-2022",
+  "baseline": {
+    "rmse": 5.2768664048965155,
+    "top3_rmse": 14.305646666610423,
+    "mae": 2.4383804682869035,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 5.271242838718214,
+    "top3_rmse": 14.289956057395793,
+    "mae": 2.4340983970763403,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.005623566178301509,
+    "top3_rmse": -0.015690609214630058,
+    "mae": -0.004282071210563121
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.013563880623892955,
+      -0.0006843591014977342
+    ],
+    "top3_rmse": [
+      -0.03646107185402112,
+      -0.0015705019631736326
+    ],
+    "mae": [
+      -0.008832493268631813,
+      -0.0007595310713085413
+    ]
+  },
+  "kept": "No",
+  "details": {
+    "feature": "neutral",
+    "model": {
+      "intercept": -0.5522933470174495,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814,
+        "neutral": -0.11894743349682305
+      }
+    },
+    "baseline_model": {
+      "intercept": -0.5537949377018098,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814
+      }
+    }
+  }
+}

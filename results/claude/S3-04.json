@@ -1,0 +1,79 @@
+{
+  "id": "S3-04",
+  "stage": "3 Modeling",
+  "change": "Availability as a fixed offset (coefficient 1)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "Softmax (mse) [wp_week_z + avail_log + week_frac + cum_share + z_x_avail + z_x_week + avail_x_week]",
+  "new_label": "Softmax (mse) [wp_week_z + week_frac + cum_share + z_x_avail + z_x_week + avail_x_week], offset avail_log (coef 1)",
+  "baseline": {
+    "rmse": 4.202355386609733,
+    "top3_rmse": 11.929831071769788,
+    "mae": 1.741797730307357,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 4.14580367118649,
+    "top3_rmse": 11.790110877313847,
+    "mae": 1.7033668363020014,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.05655171542324311,
+    "top3_rmse": -0.13972019445594164,
+    "mae": -0.03843089400535571
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.11316952748238145,
+      -0.005796536653565762
+    ],
+    "top3_rmse": [
+      -0.3091381353692835,
+      0.014546804921496603
+    ],
+    "mae": [
+      -0.08823380658481653,
+      0.006098350126615469
+    ]
+  },
+  "kept": "Yes",
+  "details": {
+    "spec": {
+      "kind": "softmax",
+      "loss": "mse",
+      "features": [
+        "wp_week_z",
+        "week_frac",
+        "cum_share",
+        "z_x_avail",
+        "z_x_week",
+        "avail_x_week"
+      ],
+      "offset": "avail_log"
+    },
+    "model": {
+      "loss": "mse",
+      "offset": "avail_log",
+      "weight": null,
+      "converged": true,
+      "coef_standardized": {
+        "wp_week_z": 2.441662948883283,
+        "week_frac": 1.0533861738833085e-15,
+        "cum_share": -0.3812819969235692,
+        "z_x_avail": 0.1512249084522479,
+        "z_x_week": -0.041188898957094634,
+        "avail_x_week": -0.7963657275924226
+      },
+      "coef_raw_units": {
+        "wp_week_z": 2.4832493793429937,
+        "week_frac": 3.579971789124294e-15,
+        "cum_share": -1.2707942141772333,
+        "z_x_avail": 0.14334623721947434,
+        "z_x_week": -0.0689035568403828,
+        "avail_x_week": -1.0479129323981002
+      }
+    }
+  }
+}
