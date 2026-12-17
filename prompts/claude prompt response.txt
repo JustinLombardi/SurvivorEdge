@@ -1,0 +1,1079 @@
+SurvivorEdge-DirectLLM: project conversation transcript
+Exported from the Claude Code session that built this pipeline (2026-12-17).
+Contains the user's messages, the assistant's replies, and a one-line note per tool step.
+Tool outputs, internal reasoning and system messages are omitted.
+==============================================================================
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 06:12:12 UTC]
+------------------------------------------------------------------------------
+@"<project folder>\yahoo_reported_pick_shares_2010_2025.csv" @"<project folder>\nflverse_regular_season_2010_2025.csv"
+
+<pasted_content id="3ac1">
+I'm building a data science pipeline for a university course project, and I want your help designing and building it stage by stage. I'll validate your recommendations myself, so explain your reasoning and alternatives at each step, and wait for my go-ahead before moving to the next stage.
+
+## What we're building
+A system for NFL survivor pools. In a survivor pool, each entrant picks one team to win each week, can't reuse a team, and is eliminated when their pick loses. The system has two parts:
+
+A prediction model (the part that gets evaluated): for every team playing in a given regular-season week, predict the percentage of survivor pool entries that will pick that team. Predictions for a week should add up to 100%.
+A one-week recommendation tool built on top of it: given a pool size and the teams an entrant has already used, use the predicted pick shares and each team's chance of winning to suggest a pick, balancing safety against the payoff of picking a team fewer opponents are on.
+
+## Data (attached)
+Raw sources (the only files provided):
+- nflverse_regular_season_2010_2025.csv: one row per regular-season game (schedule, scores, closing moneylines, and more).
+- yahoo_reported_pick_shares_2010_2025.csv: season, week, team, yahoo_pick_pct, Yahoo's reported weekly pick percentages as published on SurvivorGrid.
+
+You must build the cleaned splits yourself from these two raw files, with a reproducible script. Each row is one team in one week:
+season, week, game_id, team, opponent, side (home or away; the 60 neutral-site games, mostly international, keep nominal home/away labels, and the raw nflverse file's location column marks them as Neutral), team_closing_moneyline, opponent_closing_moneyline, yahoo_pick_pct, normalized_pick_pct
+- The target is normalized_pick_pct: Yahoo's reported pick percentage, rescaled so each week sums to 100%.
+- Cleaning rules to apply: keep only weeks where every team has a reported pick share and both closing moneylines; rescale weekly totals between 98% and 102% to 100%; remove weeks with projected rather than reported shares (2025 Weeks 12–18). Reconcile team codes between the two sources before joining, and document any rule that needs interpretation.
+- Splits: training 2010–2022, tuning 2023, test 2024, and test 2025 Weeks 1–11. Save each split as its own file. A fresh test set for 2026 Weeks 1–9 will be given only after the model is frozen.
+
+Use the raw files to measure what each cleaning step does: train the baseline on data with a step undone and on the cleaned data, and compare. You may also propose further cleaning, transformations, or derived features. Once built, the tuning and test rows must stay exactly as given in the cleaned split files so scores remain comparable.
+
+## Fixed evaluation rules (these must not change, so results are comparable across our team)
+- The model must be a regression model: for every team-week row it outputs a continuous predicted pick share (a percentage), and each week's predictions sum to 100%. Do not turn the task into classification (for example, predicting whether a team will be the most picked, or bucketing pick shares into categories), even as an intermediate step that gets scored.
+- Primary metric: RMSE in percentage points across all team-week rows. Also report RMSE on the three most-picked teams each week, and MAE as a secondary metric. Do not use classification metrics such as accuracy or F1.
+- Fit on training, make every tuning choice on 2023 only, and score the 2024 and 2025 test sets separately.
+- Start with a simple baseline regression model trained on the training data (not a fixed rule such as giving every team an equal share). Measure each data preparation step (cleaning, transformation, feature selection) on the baseline model, and report it and every model change as baseline RMSE, new RMSE, and the difference, on the same evaluation rows.
+- Don't use any information that wouldn't have been available before that week's games (for example, final scores or results of the week being predicted).
+
+## Stages
+1. Data integration: reshape the games to one row per team, reconcile team codes between the two sources, join on season, week, and team, and check for loss. Confirm the result matches the description, flag anything suspicious, and explain every dropped row. Report baseline RMSE, new RMSE, and the difference, on the same evaluation rows.
+2. Data preparation, in this order. After each of a, b, and c, report baseline RMSE, new RMSE, and the difference, on the same evaluation rows:
+   a. Cleaning: measure each cleaning rule, then all of them together.
+   b. Transformation: propose transformations and measure each one.
+   c. Feature selection: propose and measure candidate feature sets.
+3. Modeling: baseline first, then improvements one at a time. After each change, report baseline RMSE, new RMSE, and the difference, on the same evaluation rows.
+4. Testing: held-out evaluation, then the recommendation tool. Report baseline RMSE, new RMSE, and the difference, on the same evaluation rows.
+
+For every report above, give the overall RMSE, the top-three RMSE, and MAE, and state the difference as new minus baseline (negative is an improvement). Add each one to the results log.
+
+## Deliverables
+Python code that runs in Google Colab and a GitHub repository, with the results of each run saved so they can be reproduced. Keep a running results log in the repository (for example, a markdown file) with one row per data preparation step or model change: what changed, baseline RMSE, new RMSE, the difference, and whether we kept the change.
+
+Start with stage 1. Tell me what you'd check in the data and how you'd approach the baseline, before writing code.
+</pasted_content id="3ac1">
+
+https://github.com/R-Mauricio13/SurvivorEdge-DirectLLM clone this repo and branch off in this directory. <project folder> We only push from the branch to main  my approval.
+
+  [tool: Bash] Clone repo and show its history and contents
+  [tool: Bash] Create branch and preview both CSVs
+  [tool: Bash] Profile both raw files for joins, gaps and totals
+  [tool: Bash] Test the join and find mismatched rows
+  [tool: Bash] Check moneyline sanity and pick-share precision
+
+ASSISTANT  [2026-12-17 06:13:42 UTC]
+I cloned the repo into `COMP 333\SurvivorEdge-DirectLLM` and made the branch `stage1-data-integration` from `main`. Nothing is committed or pushed. Before planning, I profiled both raw files, read-only, so the plan rests on what's actually in them.
+
+## What the data shows
+
+**Shape**
+- **nflverse file:** 4,175 regular-season games, each `game_id` unique. There are 256 games per season for 2010–20 and 272 for 2021+, except 2022 with 271 (the Bills–Bengals Week 17 game was cancelled). 60 games are marked `Neutral`, which matches your description.
+- **Yahoo file:** 8,293 rows over 270 weeks. No missing values, no duplicates, everything to one decimal place, and 29% of rows are exactly 0.0.
+
+**Team codes:** only two need fixing. Yahoo uses `LAR` where nflverse uses `LA`, and Yahoo switches to `WSH` for 2024–25 where nflverse keeps `WAS`. The relocations (STL→LA, SD→LAC, OAK→LV) use the same codes in both files. I'd map Yahoo's codes to nflverse's, since `game_id` is built from nflverse codes.
+
+**Trial join on (season, week, team)**
+
+| Result | Rows | What it is |
+|---|---|---|
+| Matched | 8,133 | Good rows |
+| Yahoo row, no game (160) | 157 | Teams on a bye, all 0.0%. Drop. |
+| | 3 | Teams with a share but no game: NE 2020 Wk 5 (1.6%, game postponed for COVID) and BUF/CIN 2022 Wk 17 (0.1% each, cancelled game). Drop. |
+| Game, no Yahoo row (217) | 1 | CLE in 2011 Wk 15. That week has no share for one team, so the rule drops the whole week. |
+| | 216 | 2025 Weeks 12–18, which Yahoo doesn't include at all |
+
+**Moneylines:** only `2017_04_CHI_GB` is missing both moneylines (its spread is there). The rule drops all of 2017 Week 4. The 118 games where both sides are negative are near-even games, not errors. The 20 games where the moneyline and spread disagree on the favourite are all within one point.
+
+## Things to flag
+
+1. **Two cleaning rules do nothing on these files.**
+   - Every weekly total is already between 99.6% and 101.6%, so the 98–102% rule drops nothing. It only rescales.
+   - 2025 Weeks 12–18 aren't in the Yahoo file, so the "remove projected weeks" rule removes nothing.
+
+   I'll still code both rules and record that they change nothing. To show each rule's effect in Stage 2a, I'd measure the parts that do something: rescaling vs. raw percentages, and dropping weeks with gaps vs. keeping the partial weeks.
+2. **Rules that need interpretation.** I'd document these choices:
+   - Check the 98–102% window on the full Yahoo total, before dropping bye teams.
+   - Then drop bye teams and teams with no game.
+   - Then rescale the teams that played to 100%. NE's 1.6% in 2020 Week 5 is the only dropped share big enough to matter.
+3. **Closing moneylines** are set just before kickoff, while people make their picks earlier. They're allowed as features here, but they're a slightly later number than what entrants actually saw.
+4. **Top-three RMSE needs a definition.** I'd use the three teams with the highest actual share each week, breaking ties by team code. Ranking by predicted share would mean the model changes which rows get scored.
+
+## Stage 1 approach
+
+**Script:** `src/build_dataset.py`, run from a Colab notebook. It reshapes the games into two rows each, maps the team codes, does an outer join with an indicator so every lost row is counted, applies the cleaning rules, and writes `train.csv`, `tune.csv`, `test_2024.csv` and `test_2025_w1_11.csv` with your columns. It also saves a log of every dropped row and the reason. It fails loudly if any week doesn't sum to 100, a team appears twice in a week, or a game doesn't have exactly two rows.
+
+**Baseline:** ordinary least squares, predicting `normalized_pick_pct` from the raw `team_closing_moneyline` and `opponent_closing_moneyline`. To meet the sum-to-100 rule, predictions below 0 are set to 0 and then each week is rescaled to 100. This adjustment stays the same for every later model so comparisons stay fair.
+
+I'm deliberately leaving out the obvious improvements, because each one should be measured on its own in later stages:
+- converting moneylines to win probabilities with the bookmaker's margin removed (2b)
+- a log target or a softmax over the week (2b or 3)
+- a feature for teams already used in earlier weeks (2c)
+
+Other baselines I considered:
+- Spread alone: almost the same information as the moneylines.
+- A one-feature win-probability model: is already a transformation.
+- Mean share by favourite rank: borders on the fixed rule you excluded.
+
+**Stage 1 comparison:** the baseline model trained on a naive join (exact code match, no mapping) vs. the mapped join, both scored on the same cleaned 2023 rows. The effect should be large. Under the complete-week rule, a missing `LAR` drops every week from 2016 on, so the naive training set shrinks to 2010–15. I'll report overall RMSE, top-three RMSE and MAE for each, plus new minus baseline, and start `RESULTS.md` with that row.
+
+**Repo layout:** `data/raw/` holds the two CSVs, committed so Colab runs reproduce. Then `data/processed/`, `src/`, `notebooks/`, `results/` with a JSON file per run, and `RESULTS.md`. I'll commit only to this branch. Nothing goes to `main` without your approval.
+
+Should I go ahead and build Stage 1 this way, with the four interpretations above and the raw CSVs committed under `data/raw/`?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 06:19:02 UTC]
+------------------------------------------------------------------------------
+For the top-three rmse definition, rank  by actual pick share.
+
+  [tool: Bash] Create folders, copy raw data, check library versions
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\build_dataset.py
+  [tool: Bash] Build the cleaned splits and summarize drops
+
+ASSISTANT  [2026-12-17 06:20:09 UTC]
+Build checks out: 6,654 + 544 + 544 + 328 = 8,070 rows, which is exactly the 8,134 playing team-weeks minus the two dropped weeks (32 rows each). Now the baseline and metrics.
+
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\evaluation.py
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\models.py
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\results_log.py
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\stage1_integration.py
+  [tool: Bash] Run Stage 1 comparison and show results log
+  [tool: Bash] Force UTF-8 writes and rerun Stage 1
+  [tool: Bash] Count naive-join split sizes
+  [tool: Bash] Create Colab notebook, requirements and gitignore
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\docs\DATA_NOTES.md
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\README.md
+  [tool: Bash] Clean rerun from scratch and stage files
+
+ASSISTANT  [2026-12-17 06:21:35 UTC]
+Committing now — first a small fix so the rebuilt CSVs match byte-for-byte on Colab (Linux) and Windows.
+
+  [tool: Bash] Pin LF line endings and commit Stage 1 to branch
+  [tool: Write] <memory folder>/survivoredge-project-rules.md
+  [tool: Bash] Add memory index entry
+
+ASSISTANT  [2026-12-17 06:22:05 UTC]
+Stage 1 is built and committed on `stage1-data-integration` (commit `d4162a7`). Nothing is pushed, to the branch or to `main`. Your reply only covered the top-three question, so I took the rest of the plan as approved. All of it can still change.
+
+## Result (scored on the cleaned 2023 tuning set, 544 rows, 18 weeks)
+
+| Metric | Baseline: naive join | New: codes mapped | Difference (new − baseline) |
+|---|---|---|---|
+| RMSE | 6.345 | 6.314 | **−0.031** |
+| Top-3 RMSE | 18.277 | 18.102 | **−0.175** |
+| MAE | 3.275 | 3.238 | **−0.037** |
+
+The baseline is ordinary least squares on the two raw closing moneylines. Predictions below 0 are set to 0 and each week is rescaled to 100.
+
+**What this shows:**
+- **The score barely moves.** Without the code mapping, any week where the Rams play has an unmatched team, so the whole week is dropped. That halves the training set, from 6,654 to 3,236 rows: 2010–15 is complete, but 2016–22 keeps only the 26–30 rows per season from weeks where the Rams had a bye. A two-coefficient linear model doesn't need that much data, so losing half of it costs little.
+- **The real damage is coverage, which the fixed tuning rows don't show.** With the naive join, the 2023 tuning set would shrink to one week, and both test sets would be empty because Yahoo uses `WSH` for 2024–25. That's in `docs/DATA_NOTES.md`; the score above can't capture it.
+- **Top-three RMSE (18.1) is about three times the overall RMSE (6.3).** A straight line on moneylines can't reach the 40–70% shares the most popular pick gets. This is the clearest target for Stage 2b.
+
+## Data checks
+
+- **Rows:** all 8,070 output rows are accounted for. 8,134 teams played in reported weeks, minus 2011 Week 15 (CLE has no share) and 2017 Week 4 (CHI–GB has no moneylines), 32 rows each.
+- **Split sizes:** train 6,654 rows / 221 weeks, tune 544 / 18, test 2024 544 / 18, test 2025 328 / 11.
+- **Dropped Yahoo rows:** 160 teams that didn't play that week. 157 were byes at 0%. Three had a share: NE 2020 Week 5 (1.6%) and BUF/CIN 2022 Week 17 (0.1% each).
+- **Every dropped row** is listed with its reason in `data/processed/dropped_rows.csv`.
+
+## What's in the repo
+
+- **`src/build_dataset.py`:** every cleaning rule is an on/off setting, so Stage 2a can turn one off and measure it.
+- **`src/evaluation.py`:** the fixed metrics, with top-three ranked by actual share as you specified.
+- **`src/models.py`:** the baseline model.
+- **`src/stage1_integration.py`:** the comparison above.
+- **`RESULTS.md`:** the results log, rebuilt automatically from `results/*.json`.
+- **`docs/DATA_NOTES.md`:** every interpretation and drop.
+- **`notebooks/pipeline.ipynb`:** the Colab entry point. It clones the repo, rebuilds the splits and checks they match the committed files exactly, then reruns the experiments.
+
+I also pinned line endings to LF so a rebuild on Colab produces the same files as one on Windows. I haven't run the notebook in Colab yet. Until the branch is pushed, its clone step will only get `main`.
+
+Should I start Stage 2a by measuring each cleaning rule on its own, then all of them together?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 06:31:50 UTC]
+------------------------------------------------------------------------------
+Before we proceed on my approval, ensure that for each rmse table you generate in each stage (including this one) is stored on a file to reflect on it. Afterwards, I'd like to cover your recommendations and results from each stage to validate them myself (for example is there anything I can do to improve this score for this stage).
+
+  [tool: Read] <project folder>\SurvivorEdge-DirectLLM\src\results_log.py
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\results_log.py
+
+ASSISTANT  [2026-12-17 06:32:32 UTC]
+Now the bootstrap in the evaluation module.
+
+  [tool: Edit] <project folder>\SurvivorEdge-DirectLLM\src\evaluation.py
+  [tool: Edit] <project folder>\SurvivorEdge-DirectLLM\src\evaluation.py
+  [tool: Read] <project folder>\SurvivorEdge-DirectLLM\src\stage1_integration.py
+  [tool: Edit] <project folder>\SurvivorEdge-DirectLLM\src\stage1_integration.py
+  [tool: Edit] <project folder>\SurvivorEdge-DirectLLM\src\stage1_integration.py
+  [tool: Bash] Rerun Stage 1 and show the saved table file
+
+ASSISTANT  [2026-12-17 06:32:58 UTC]
+The tables now save automatically. Next I'll test a few Stage 1 options to see whether any of them could improve the score.
+
+  [tool: Bash] Measure candidate Stage 1 improvements and error sources
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\stage1_probes.py
+  [tool: Bash] Run Stage 1 probes and show saved table
+  [tool: Bash] Silence warning and add probes to notebook
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\docs\reviews\stage1_review.md
+  [tool: Bash] Rerun everything cleanly and commit to branch
+  [tool: Write] <memory folder>/survivoredge-stage-outputs.md
+  [tool: Bash] Add memory index entry
+
+ASSISTANT  [2026-12-17 06:34:50 UTC]
+Every run now saves its RMSE tables to files on its own, and I wrote up the Stage 1 review for you to check. Both are committed to `stage1-data-integration` (commit `3abd668`); nothing is pushed. I reran the whole pipeline from scratch: the rebuilt splits came out identical to the committed ones, and the scores didn't change.
+
+## Where the tables are saved
+- **`results/tables/stage1_integration.md`** (and `.csv`): the Stage 1 table. It now has a 95% interval for each difference, computed by resampling whole weeks of 2023.
+- **`results/tables/stage1_probes.md`** (and `.csv`): the improvement tests below, plus a breakdown of where the error comes from.
+- **`results/predictions/S1-01.csv`**: actual and predicted share for every 2023 row, so you can recompute any number yourself.
+- **`RESULTS.md`** and the table files are rebuilt from the saved runs every time a script runs, so they can't drift from the code. Later stages will save their tables the same way.
+
+## Stage 1 result
+
+| Metric | Baseline (naive join) | New (codes mapped) | Difference | 95% interval |
+|---|---|---|---|---|
+| RMSE | 6.345 | 6.314 | −0.031 | [−0.059, −0.002] |
+| Top-3 RMSE | 18.277 | 18.102 | −0.175 | [−0.242, −0.108] |
+| MAE | 3.275 | 3.238 | −0.037 | [−0.057, −0.019] |
+
+The interval only says the gain holds across the 18 weeks of 2023. It doesn't say the gain is large, or that it would hold in another season.
+
+## Can the Stage 1 score be improved?
+
+Not much from the data join. I tested four options, none of them adopted:
+
+| Test | Difference in RMSE | Difference in top-3 RMSE |
+|---|---|---|
+| A. Fill in the missing 2017 Week 4 moneylines from the spread | −0.001 | −0.005 |
+| B. Keep incomplete weeks, dropping only the bad rows | −0.001 | −0.003 |
+| C1. Train on 2016–2022 only | −0.026 | −0.278 |
+| C2. Train on 2019–2022 only | −0.033 | −0.361 |
+
+- **A and B:** getting back one or two weeks out of 221 makes no real difference, and both would break your cleaning rule. I don't recommend them.
+- **C:** more recent training data helps the top-three score in a way that holds up across weeks. Picking behaviour seems to have shifted over time. That's a choice about training rows, not about the join, so I'd test it properly in Stage 2a.
+- **The real problem is the model's shape.** The top-three teams are 54 of 544 rows but cause **81.6%** of the squared error, and the model is **14.6 points too low** on them on average. In 2023 the most-picked team had 20–58% of picks; the model's highest prediction was usually 9–18%. A straight line on raw moneylines can't put one team near 50% and the rest near 0.
+
+What should actually move the score, each in its own stage:
+- converting moneylines to win probabilities without the bookmaker's margin (2b)
+- where a team ranks among that week's favourites (2b/2c)
+- a target scale that fits a few big shares and many near-zero ones (2b/3)
+- how much of each team was already picked in earlier weeks, since entrants can't reuse a team (2c)
+
+## Two things only you can check
+- **Spot-check a few weeks against SurvivorGrid**, for example 2023 Week 7 at 57.6% for the top team. The data alone can't show whether the Yahoo file was copied correctly.
+- **Decide whether I made the right calls.** `docs/reviews/stage1_review.md` lists each one with the alternatives I weighed and why, plus a self-check list you can run.
+
+Do you approve Stage 1 as built, so I can start Stage 2a with each cleaning rule measured alone and then all together, plus the training-window test?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 06:36:24 UTC]
+------------------------------------------------------------------------------
+The calls you made were good. let's move to 2a
+
+  [tool: Read] <project folder>\SurvivorEdge-DirectLLM\src\build_dataset.py
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\stage2a_cleaning.py
+  [tool: Bash] Run Stage 2a experiments and show supplementary tables
+
+ASSISTANT  [2026-12-17 06:37:37 UTC]
+Stage 2a numbers are in. Next, a small config so later stages pick up the kept training window, then the review write-up.
+
+  [tool: Bash] List table files and preview Stage 2a table
+  [tool: Bash] Show 4 decimals for differences, add carried-forward config, rerun
+  [tool: Bash] Print Stage 2a results with intervals
+  [tool: Bash] Check how pick concentration changed by season
+  [tool: Bash] Check moneyline ranges by season
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\docs\reviews\stage2a_review.md
+
+ASSISTANT  [2026-12-17 06:38:48 UTC]
+Writing done; adding Stage 2a to the notebook and README, then committing.
+
+  [tool: Bash] Update notebook/README and commit Stage 2a
+
+ASSISTANT  [2026-12-17 06:39:10 UTC]
+Stage 2a is finished. Your four cleaning rules barely change the score, and one extra rule I proposed (training on 2019–2022 only) gives the only real gain. Everything is committed to `stage1-data-integration` (commit `1c07e5e`) and not pushed. All scores are on the 2023 tuning rows (544 rows); differences are new minus baseline, so negative is better.
+
+## Your cleaning rules
+Each rule was undone on its own and compared with the fully cleaned data, then all four were undone together.
+
+| Rule | Δ RMSE | Δ Top-3 RMSE | Δ MAE |
+|---|---|---|---|
+| Drop whole weeks with a missing share or moneyline | +0.0006 | +0.0028 | +0.0007 |
+| Weekly total must be 98–102% | 0 | 0 | 0 |
+| Rescale each week to 100% | −0.0001 | −0.0005 | −0.0001 |
+| Remove projected weeks | 0 | 0 | 0 |
+| **All together** | **+0.0004** | **+0.0022** | **+0.0005** |
+
+- **The raw data is already clean.** Two rules change no training rows at all on these files. Rescaling moves each share by at most about 0.6 percentage points.
+- **The whole-week rule costs a tiny amount.** It throws away 61 good rows from the two incomplete weeks.
+- **I kept all four rules.** They're your fixed rules, and they keep the target correct if a later file is messier. The numbers show they do no harm, not that they help.
+
+## Proposed rule: training window
+
+| Train on | Rows | Δ RMSE [95% interval] | Δ Top-3 RMSE [95% interval] | Kept? |
+|---|---|---|---|---|
+| 2013–2022 | 5,150 | +0.010 [−0.001, +0.021] | +0.065 | No |
+| 2016–2022 | 3,614 | −0.026 [−0.079, +0.031] | −0.278 | No |
+| **2019–2022** | 2,110 | **−0.033** [−0.099, +0.039] | **−0.361** [−0.521, −0.208] | **Yes** |
+| 2021–2022 | 1,086 | −0.013 [−0.055, +0.031] | −0.190 | No |
+
+- **How it was chosen:** I fixed the rule before running it: lowest 2023 RMSE, as long as it beats training on all of 2010–2022.
+- **Applied only when fitting:** the split files are unchanged, so the tuning and test rows are untouched.
+- **The evidence is mixed.** On overall RMSE the gain is within noise. On top-three RMSE and MAE it holds across the 2023 weeks.
+- **The direction holds in earlier seasons too.** As a check only, I repeated the choice for each earlier season inside the training years. Starting in 2016 beat starting in 2010 in all six seasons from 2018 to 2023, and starting in 2019 won in all three seasons it could be tested.
+- **Why it helps is unclear.** Picks aren't getting more concentrated over time. A likelier cause is that a straight line on raw moneylines gets pulled around by extreme lines like −5000. If so, the advantage may shrink once moneylines are converted to win probabilities in 2b, so I'll re-test the window there and again in Stage 3.
+
+## Where to look
+- `results/tables/stage2a_cleaning.md` has every comparison with its interval.
+- `stage2a_rules_added_alone.md` shows each rule added alone to the uncleaned data. The results match the undo-one-rule test, so the rules don't interact.
+- `stage2a_window_holdouts.md` has the earlier-season check.
+- `docs/reviews/stage2a_review.md` has the full reasoning, things you can check yourself, and other options:
+  - weighting recent seasons more instead of a hard cut-off (Stage 3)
+  - capping extreme moneylines (2b)
+  - removing the COVID-rescheduled 2020 weeks (could test now if you want)
+- Differences now show to 4 decimals everywhere, since these effects are too small to see at 3.
+
+The cleaning rules can't fix the main problem: the three most-picked teams each week still cause over 80% of the squared error.
+
+Do you approve Stage 2a, including the 2019–2022 window, so I can move on to 2b transformations?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 06:39:48 UTC]
+------------------------------------------------------------------------------
+Approve, start 2b
+
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\features.py
+  [tool: Read] <project folder>\SurvivorEdge-DirectLLM\src\models.py
+  [tool: Bash] Add optional log-target to the OLS model
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\stage2b_transform.py
+  [tool: Bash] Run Stage 2b and summarize results
+
+ASSISTANT  [2026-12-17 06:41:20 UTC]
+Every transformation scored worse than raw moneylines. That's surprising enough that I want to understand why before writing it up. Checking the reasons now.
+
+  [tool: Bash] Probe why transforms hurt and test paired transforms
+  [tool: Read] <project folder>\SurvivorEdge-DirectLLM\src\stage2b_transform.py
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\stage2b_transform.py
+  [tool: Bash] Rerun Stage 2b with pair grid and diagnostics
+  [tool: Bash] List all Stage 2b logged results
+  [tool: Bash] Record kept transforms and check remaining top-3 error
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\docs\reviews\stage2b_review.md
+  [tool: Bash] Fix two figures in review, add 2b to notebook and README
+
+ASSISTANT  [2026-12-17 06:43:41 UTC]
+Rerunning the whole pipeline from scratch to confirm it reproduces, then committing.
+
+  [tool: Bash] Rerun all stages from scratch and commit Stage 2b
+  [tool: Bash] Fix results glob, move decision file, rerun everything
+
+ASSISTANT  [2026-12-17 06:44:12 UTC]
+All five scripts now run cleanly from scratch, and every committed result file came out byte-identical.
+
+  [tool: Bash] Commit the fix to the branch
+
+ASSISTANT  [2026-12-17 06:44:33 UTC]
+Stage 2b is finished. No transformation helps on its own, but a log target paired with a within-week win-probability feature cuts RMSE by about a third of the remaining error. Everything is committed to `stage1-data-integration` and not pushed.
+
+I changed my selection rule partway through, so you should check that decision.
+
+## Round 1: each transformation alone (all worse)
+Baseline: raw moneylines, trained on 2019–2022, RMSE 6.281.
+
+| Transformation | RMSE | Δ RMSE |
+|---|---|---|
+| Winsorize moneylines at ±500, ±1000, ±1500 | 6.606, 6.470, 6.331 | +0.325, +0.189, +0.050 |
+| Implied probability (margin left in) | 7.412 | +1.131 |
+| No-vig win probability | 6.538 | +0.257 |
+| Log-odds of win probability | 6.468 | +0.187 |
+| Win probability within the week: minus the week's highest, rank, standardized | 6.546, 6.671, 6.446 | +0.265, +0.390, +0.165 |
+| Target log(share + 0.1, 0.5, 1) | 7.996, 7.187, 6.893 | +1.715, +0.906, +0.612 |
+
+**Why:** pick share rises steeply with win probability, from 1% at 55% to 14% at 78% to 28% above 90%. Raw moneylines also rise steeply as win probability climbs, so a straight line on them happens to fit. Making the feature straighter breaks that fit. A log target alone has the opposite problem: it straightens the target but not the raw moneylines.
+
+## Round 2: feature × target pairs (the rule change)
+My planned rule was to combine the best of each group only if each beat the baseline on its own. None did, so that rule would have kept nothing.
+
+I added a second round after seeing round 1, and fixed its rule before running it: score all 27 pairs, keep the lowest 2023 RMSE.
+
+| Kept: within-week standardized win probability + log(share + 0.1) | Baseline | New | Δ [95% interval] |
+|---|---|---|---|
+| RMSE | 6.281 | **5.276** | **−1.005** [−1.86, −0.24] |
+| Top-3 RMSE | 17.741 | **14.266** | **−3.47** [−5.98, −1.20] |
+| MAE | 3.165 | **2.426** | **−0.74** [−1.08, −0.43] |
+
+Choosing the best of 27 on 18 weeks invites luck, so I checked the top pairs on the nine seasons 2014–2022:
+- **The gain is real.** Every top pair beats the baseline in all nine seasons, by about 0.9 points on average.
+- **The specific winner isn't certain.** On those seasons it ties with "implied probability + log 0.1" (5.664 vs 5.667). Expect the test gain to be nearer 0.9 than 1.0.
+
+## Round 3: training window, re-tested as promised
+With the new transformation, every start season from 2010 to 2021 scores within 0.0012 RMSE of each other. That supports the earlier explanation: extreme raw moneylines were distorting the fit, and the transformation removes that. Under the rule 2019 stays, but 2010–2022 scores the same with three times the data. I'd switch back to the full span before Stage 3's more flexible models.
+
+## What's still wrong
+- The three most-picked teams each week still cause 73% of the squared error. The model is still 9.7 points too low on them, down from 14.6.
+- Weeks 7 and 8 of 2023 are the worst misses: 57.6% predicted at 24%, and 36.4% predicted at 13%. My guess is that many entrants had already used that week's favourites. A feature for how much each team was picked in earlier weeks (2c) is aimed at exactly that.
+- Other options are in `docs/reviews/stage2b_review.md`: smaller log offsets (0.1 is at the edge of the grid), and fitting directly on the scale we score on, which targets the under-prediction (Stage 3).
+
+## Files
+- **Stage 2b tables:** `results/tables/stage2b_transformation.md`, `stage2b_pair_grid.md` (all 40 combinations) and `stage2b_pair_holdouts.md` (the earlier-season check).
+- **Review:** `docs/reviews/stage2b_review.md` has the full write-up.
+- **Bug fix:** a clean rerun of the whole pipeline caught a bug I had committed. The 2b decision summary was being read as a run record and broke the results log. It's fixed in commit `ba53a2a`, and every committed result now reproduces byte-for-byte.
+
+Do you approve Stage 2b, and should 2c keep the 2019–2022 training window or switch back to 2010–2022?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 06:45:26 UTC]
+------------------------------------------------------------------------------
+why did you mention that the transformations lowered the scored when the new rmse evaluated is lower
+
+
+ASSISTANT  [2026-12-17 06:45:37 UTC]
+The confusion comes from my summary mixing two rounds of tests, plus one figure I got wrong. Lower RMSE is better everywhere in these tables. A positive difference (new minus baseline) means the change made things worse; a negative one means it helped.
+
+**Round 1: each transformation on its own made the score worse.** Every difference was positive. For example:
+- No-vig win probability alone: RMSE 6.538 vs 6.281 baseline, difference **+0.257**.
+- log(share + 0.1) target alone: 7.996 vs 6.281, difference **+1.715**.
+
+**Round 2: the same transformations used in pairs made it better.** The kept pair, within-week standardized win probability as the feature plus log(share + 0.1) as the target, scored 5.276 vs 6.281, a difference of **−1.005**.
+
+So both statements are true, about different tests. Each piece hurts on its own, but the two together help. The reason is the shape mismatch I described:
+- A straight line fits log(share) well against win probability, but badly against raw moneylines.
+- A straight line fits share (not logged) roughly against raw moneylines, but badly against win probability.
+
+Changing only one side breaks the match. Changing both restores it, and the fit ends up better than the baseline's.
+
+**Correction:** I opened my last message by saying the kept pair "cuts RMSE by about a third of the remaining error." That's wrong. The cut is 1.005 out of 6.281, about **16%**. Top-3 RMSE falls by 3.47 out of 17.74, about **20%**, and MAE by 0.74 out of 3.17, about **23%**. The tables and the review file have the right numbers; only that sentence in my message was off.
+
+Do you approve Stage 2b, and should 2c keep the 2019–2022 training window or switch back to 2010–2022?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 06:47:09 UTC]
+------------------------------------------------------------------------------
+i approve stage 2b but whats the reasoning for switching to 2010-2022
+
+
+ASSISTANT  [2026-12-17 06:47:25 UTC]
+Both windows score the same on 2023 now, so the choice comes down to which training set we'd rather build the next stages on.
+
+**1. 2019's lead is too small to mean anything.** After the 2b transformation, all five start seasons score within 0.0012 RMSE of each other on 2023. 2019 is ahead by 0.001. The week-to-week noise in these comparisons is roughly ±0.05 or more, so its lead is about 50 times smaller than what we could detect. Choosing 2019 would mean letting noise decide.
+
+**2. The reason for choosing 2019 has gone away.** In 2a, recent-only training helped because a straight line on raw moneylines was pulled around by extreme lines like −5000. Which seasons were included changed that pull. The 2b transformation removed the pull, and the window effect disappeared with it. That confirms the explanation, but it also means nothing still argues for a shorter window.
+
+**3. The next stages need more data.**
+- **Rows:** 2019–2022 has 2,110 rows over 74 weeks; 2010–2022 has 6,654 over 221. Stage 2c will add features, and Stage 3 may add more flexible models. Each added parameter needs more rows to estimate reliably.
+- **Rare cases:** the cases that cause most of the error are rare. Only 10 teams in 2019–2022 had a win probability above 90%, and those are exactly the heavy favourites behind the top-three misses.
+- **2c's main feature:** how much of each team was picked in earlier weeks depends on the week of the season. Thirteen seasons give three times as many examples of each week.
+
+**The case for keeping 2019–2022:**
+- **Picking may have changed.** Behaviour could have shifted for reasons the transformation doesn't fix, such as the 18-week season since 2021 or a different Yahoo user base. A new feature in 2c could bring a recency effect back.
+- **It's what the rule chose.** Switching is a judgement call that overrides it, and it costs +0.001 RMSE on 2023.
+
+**My recommendation:** switch to 2010–2022, and log the switch in the results log as a decision with its 2023 cost (+0.001) and this reasoning, so it's visible rather than silent. The window takes seconds to re-test, so I'd keep re-checking it at each stage. In Stage 3, recency weighting would be a middle ground: it keeps the old seasons but gives recent ones more weight, and covers the drift risk without throwing data away.
+
+Should I switch to 2010–2022 and log it before starting 2c, or keep 2019–2022?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 06:47:57 UTC]
+------------------------------------------------------------------------------
+ok in that case let's switch to 2010-2022 and move on
+
+  [tool: Bash] Find uses of the training-window setting
+  [tool: Bash] Switch window to 2010, log the decision as S2b-19
+  [tool: Bash] Commit window switch and inspect game-context columns
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\context_features.py
+  [tool: Bash] Build context features and sanity-check them
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\stage2c_features.py
+  [tool: Bash] Run Stage 2c feature selection and show results
+
+ASSISTANT  [2026-12-17 06:50:22 UTC]
+Forward selection picked three features. Every step also improved all ten earlier seasons, not just 2023. One more check on what error remains, then the write-up.
+
+  [tool: Bash] Inspect remaining error and feature correlations
+  [tool: Bash] Inspect remaining error after feature selection
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\docs\reviews\stage2c_review.md
+  [tool: Bash] Record kept features, update notebook/README, rerun all
+
+ASSISTANT  [2026-12-17 06:51:37 UTC]
+All stages reran cleanly and earlier results are unchanged. Committing.
+
+  [tool: Bash] Commit Stage 2c to the branch
+
+ASSISTANT  [2026-12-17 06:51:52 UTC]
+Stage 2c is done. Adding how much of each team has already been used lowered RMSE from 5.277 to **4.713**. Both commits are on `stage1-data-integration`: `1f2ca52` (window switch) and `edb3193` (Stage 2c). Nothing is pushed.
+
+## Window switch (before 2c)
+Training is back to 2010–2022, logged as S2b-19. On 2023 it costs +0.0011 RMSE, which is within noise, and +0.013 MAE, which is small but outside noise.
+
+## Stage 2c result
+Baseline: the Stage 2b model (log target, within-week win probability), trained on 2010–2022. Scored on 2023, new minus baseline.
+
+| Selected set vs baseline | Baseline | New | Difference [95% interval] |
+|---|---|---|---|
+| RMSE | 5.277 | **4.713** | **−0.564** [−0.684, −0.428] |
+| Top-3 RMSE | 14.306 | **13.006** | **−1.300** |
+| MAE | 2.438 | **2.223** | **−0.216** |
+
+**Selected features**, in the order forward selection added them:
+1. **Availability on a log scale:** −0.429. This is the share of still-alive entrants who have already used the team.
+2. **Week of season:** −0.092. It does nothing alone, but lets availability matter differently early and late.
+3. **Sum of the team's earlier pick shares:** −0.044.
+
+Selection stopped when no remaining feature improved RMSE by 0.01 or more. Every step also lowered RMSE in all 10 earlier seasons (2013–2022), so the gain isn't a 2023 fluke.
+
+**16 candidates tested alone:**
+- **Helped:** the three usage measures (−0.36 to −0.43), and the team's season-to-date strength (−0.27).
+- **No effect:** more win-probability variants, division game, rest, primetime, byes.
+- **Hurt:** home team (+0.32). Its training pattern (home teams picked less) didn't hold in 2023, so I left it out.
+
+## Interpretations you need to check
+- **Ties count as losses** when updating who's still alive (13 tied games). If Yahoo treats a tie differently, it's a one-line change.
+- **Features use earlier weeks' actual pick shares.** That's legal, since they're public before the week starts. But predicting 2026 Week w then needs Weeks 1 to w−1 in the 2026 test file. Please confirm the file will include them.
+- **The "already used" fraction is an estimate.** It assumes an entrant's past picks don't affect whether they survive later, apart from not repeating a team.
+
+## What's still wrong
+The gain mostly came from no longer giving share to teams most entrants had already used. The top pick is still under-predicted by about 9 points (Seattle in 2023 Week 7: actual 57.6%, now 27.7%). Both causes are in the model, not the features:
+- Fitting on log(share) weights the many near-zero teams as much as the 40–60% favourites that drive RMSE.
+- As a result, the availability effect comes out weak: a team used by 60% of entrants keeps about 70% of its share, when it should keep closer to 40%.
+
+Fitting directly on the share scale, a softmax over each week's teams, is the first thing I'd try in Stage 3. The full write-up, with self-checks and other options, is in `docs/reviews/stage2c_review.md`. The tables are in `results/tables/stage2c_*.md`.
+
+Do you approve Stage 2c, including the tie and earlier-weeks assumptions, so I can start Stage 3 modeling?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 06:55:00 UTC]
+------------------------------------------------------------------------------
+do you have any recommendations for me to do for this stage to potentially improve the score
+
+
+ASSISTANT  [2026-12-17 06:55:24 UTC]
+Yes. The biggest remaining problem is that the model splits picks across several favourites, when in practice most entrants pile onto one team. Here's what I'd try in Stage 2c, most promising first.
+
+## Things only you can do
+
+1. **Check Yahoo's tie rule.** It's in Yahoo's survivor help or rules page. I assumed a tie eliminates the entrant. If ties count as survival, the "already used" estimate changes slightly after the 13 tied games. That's a small score effect, but it's a correctness issue you can settle in minutes.
+2. **Confirm the 2026 test file includes every week from Week 1.** The availability features for Week w need Weeks 1 to w−1. If the staff might hand out weeks one at a time, or only the later weeks, we need a fallback that doesn't use past pick shares, and we should measure how much it costs.
+3. **Spot-check the worst misses on SurvivorGrid:** 2023 Week 7 (Seattle 57.6%), Week 8 (Chargers 36.4%), Week 9 (57.3%). A copying error in the Yahoo file would hurt the score and nothing in the pipeline would catch it.
+4. **Suggest features from what you know about survivor pools.** You probably know how entrants think better than the data shows. Any idea that uses only information available before the week can be measured the same way.
+
+## Features I'd add as candidates (I can run these)
+
+| # | Feature | Why it should help | Expected effect |
+|---|---|---|---|
+| 1 | **Best available favourite:** rank or gap of `win_prob × (1 − used_frac)` within the week | It targets the miss directly. Seattle in Week 7 wasn't the biggest favourite, but it was the biggest favourite most entrants hadn't used yet. Current features treat strength and availability separately, so they can't tell which favourite is still available. | Largest, mainly on top-3 RMSE |
+| 2 | **Interactions:** `z × avail_log`, `z × week_frac` | Being already used should hurt a heavy favourite more than a long shot nobody picks anyway. The current model applies the same multiplier to everyone. | Medium |
+| 3 | **Future value from the schedule:** average strength of the team's remaining opponents, using season-to-date strength | Entrants save strong teams for easy later matchups. The schedule is published before the season, and season-to-date strength uses only earlier weeks, so it's legal. | Medium, uncertain |
+| 4 | **Last season's strength** (final record or average win probability) | For Week 1, season-to-date strength is a placeholder of 0.5. Last season's strength gives the early weeks something real. | Small, early weeks only |
+| 5 | **Team popularity:** each team's average error from *earlier seasons only* | The public over-picks some brands, for example Dallas or Kansas City. Computing it from earlier seasons only avoids leakage. | Small, may not hold up |
+| 6 | **Simplify the usage features:** keep one of the three | They're 85–93% correlated, so their coefficients are hard to read. Fewer correlated features make interactions (#2) cleaner. | About neutral on score, clearer model |
+
+## Caveats
+- **More candidates means more chance of fitting 2023 by luck.** Each added feature is chosen on 18 weeks. I'd keep the same 0.01 stopping rule, and keep a feature only if it also helps most of the ten earlier seasons. That check doesn't decide anything, so it doesn't break the "tuning on 2023 only" rule.
+- **Don't expect features alone to close the gap.** Even good features get diluted by the current fitting method, which weights the many near-zero teams as heavily as the favourites. Features #1 and #2 should help, but the bigger lever is still the share-scale fit planned for Stage 3. The two should combine well.
+
+If you want to switch to a fallback for item 2, tell me before Stage 3. Otherwise I'd add #1–#4 as a second round of Stage 2c and keep #5 for later.
+
+Should I run that second round with features #1–#4 under the same selection rules?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:00:37 UTC]
+------------------------------------------------------------------------------
+i can confirm that the 2026 test file includes week 1 through 9 let's move to stage 3
+
+
+ASSISTANT  [2026-12-17 07:01:00 UTC]
+Noted that the 2026 file includes Weeks 1–9, so the availability features will work for every test week. Ties still count as losses unless you find otherwise. Starting Stage 3.
+
+  [tool: Bash] Check scipy is installed
+  [tool: Bash] Add softmax and gradient-boosting share models
+  [tool: Bash] Fix CE gradient and verify both gradients numerically
+
+ASSISTANT  [2026-12-17 07:01:45 UTC]
+Both gradients check out against numerical estimates. Now the Stage 3 script, with the rules fixed in its header before it runs.
+
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\stage3_modeling.py
+  [tool: Edit] <project folder>\SurvivorEdge-DirectLLM\src\stage3_modeling.py
+  [tool: Bash] Run Stage 3 model changes and show results
+  [tool: Bash] Check final model's remaining error and fitted coefficients
+  [tool: Bash] Record final model spec and check it matches the run
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\docs\reviews\stage3_review.md
+  [tool: Bash] Update notebook/README, rerun everything, commit Stage 3
+
+ASSISTANT  [2026-12-17 07:04:31 UTC]
+Stage 3 is done. RMSE on the 2023 tuning season fell from **4.713 to 3.820**, and the model now catches most of the heavy single-team picks it used to miss. It's committed to `stage1-data-integration` (commit `8f2a730`), not pushed. A full rerun of every stage reproduced all earlier results.
+
+## Results (2023 tuning season; each change vs the best model so far)
+
+| Change | RMSE | Δ RMSE | Top-3 RMSE | MAE | Kept |
+|---|---|---|---|---|---|
+| Stage 2 baseline (log-target linear model) | 4.713 | | 13.006 | 2.223 | |
+| Softmax over each week's teams, cross-entropy fit | 4.477 | −0.236 | 12.460 | 1.829 | Yes |
+| Softmax fitted by squared error in points | 4.289 | −0.188 | 11.975 | 1.773 | Yes |
+| Add interactions (strength × availability, strength × week, availability × week) | 4.202 | −0.087 | 11.930 | 1.742 | Yes |
+| Availability as a fixed adjustment (coefficient 1) | 4.146 | −0.057 | 11.790 | 1.703 | Yes |
+| Weight recent seasons more (half-life 3 seasons) | 4.019 | −0.127 | 11.428 | 1.685 | Yes |
+| Gradient boosting, 7 leaves × 200 trees | **3.820** | −0.199 | **10.288** | **1.622** | Yes |
+| **Final vs Stage 2** | | **−0.893** [−1.46, −0.43] | **−2.72** | **−0.60** | |
+
+From the very first simple model, Stages 2–3 together took RMSE from 6.314 to 3.820 (−40%), and top-3 RMSE from 18.1 to 10.3.
+
+The softmax makes each week's predictions sum to 100% on its own. Both new models still output one continuous share per team, so they stay within the regression rule.
+
+**Where it improved:** the model now concentrates picks on the best favourite most entrants haven't used yet. In 2023 Week 7, Seattle (actual 57.6%) is now predicted at 48.7%, up from 27.7%. Week 8's Chargers (actual 36.4%) are now at 32.2%, up from 14.0%. The average miss on each week's top three teams halved, from 9.1 to 5.0 points too low.
+
+## How much to trust each step
+Each change was chosen on 2023 alone, so I also refit each one on every earlier season from 2013 to 2022:
+- **Softmax (both fits): solid.** It improved 9 and 8 of the 10 earlier seasons, and is the largest real gain.
+- **Interactions: small but probably real** (7 of 10).
+- **Fixed availability adjustment: neutral** (5 of 10). It's harmless, so it stays.
+- **Recency weighting: doubtful.** It helped 2023 but only 3 of 10 earlier seasons.
+- **Gradient boosting: mixed by season but best on average.** Its earlier-season mean RMSE is 4.646, the lowest of any model.
+
+On the test sets, expect a gain over Stage 2 closer to the earlier-season average (−0.80) than to 2023's −0.89.
+
+The full review, with the sanity checks you can verify and further options, is in `docs/reviews/stage3_review.md`. The tables are in `results/tables/stage3_*.md`.
+
+## One decision before freezing
+The final boosting model was trained with the recency weights, which are the weakest-supported step. I'd refit it without them and log that as one more comparison. If the two are about equal on 2023, I'd drop the weights, since earlier seasons don't support them.
+
+Should I run that comparison before freezing the model for Stage 4, or freeze it as it is?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:08:51 UTC]
+------------------------------------------------------------------------------
+Is this comparison beneficial for us
+
+
+ASSISTANT  [2026-12-17 07:09:02 UTC]
+Only a little. It's cheap, it makes the final model easier to defend, and it may remove a weak step, but I wouldn't expect it to change the test score much.
+
+## Why it could help
+- **It tests the weakest step.** Recency weighting helped 2023 (−0.127) but only 3 of the 10 earlier seasons. Across those seasons its average effect was about zero (4.757 → 4.765). A step that helps one season and nothing on average often reflects that season's quirks: 2023 may just resemble 2022 more than usual. Dropping it protects the test scores from that.
+- **It's cleaner to defend.** In the report, every kept step would have support beyond 2023.
+- **It's cheap.** One extra run, about 15 seconds, logged like every other change.
+
+## Why it may not matter
+- **The expected effect on test scores is close to zero either way.** Earlier seasons say the weights neither help nor hurt on average, so this is mainly about robustness.
+- **It's one more choice made on 18 weeks.** Each extra comparison on 2023 adds a little risk of fitting noise. This one is low-risk because it removes something rather than adding it.
+- **It needs a tie-break rule set now, before running.** If the unweighted model scores slightly worse on 2023, the strict rule keeps the weights and nothing changes. Dropping them in a near-tie would be a judgement call, like the window switch. We'd need to define "near-tie" first, for example within 0.05 RMSE, about the size of 2023's week-to-week noise, so the result can't sway the decision.
+
+## My take
+It's worth doing because the cost is so low and it closes the one loose end in Stage 3. It won't move the score meaningfully, so skipping it and freezing now is also reasonable. Stage 4 matters more.
+
+Should I run it with the near-tie rule (drop the weights if the unweighted model is within 0.05 RMSE on 2023), or freeze the model as it is?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:09:14 UTC]
+------------------------------------------------------------------------------
+Run the comparison
+
+  [tool: Bash] Locate final-model section in Stage 3 script
+  [tool: Read] <project folder>\SurvivorEdge-DirectLLM\src\stage3_modeling.py
+  [tool: Edit] <project folder>\SurvivorEdge-DirectLLM\src\stage3_modeling.py
+  [tool: Bash] Run the recency check and show results
+  [tool: Bash] Update the Stage 3 review and rerun all stages
+  [tool: Bash] Update config comment and commit the check
+
+ASSISTANT  [2026-12-17 07:10:49 UTC]
+I ran the comparison, and the recency weights stay. Without them the final model is clearly worse on 2023, so the final model doesn't change.
+
+| Recency check (S3-13), scored on 2023 | With weights | Without | Difference [95% interval] |
+|---|---|---|---|
+| RMSE | 3.820 | 3.994 | **+0.174** [+0.033, +0.326] |
+| Top-3 RMSE | 10.288 | 10.756 | +0.468 |
+| MAE | 1.622 | 1.640 | +0.019 |
+
+- **The rule kept them.** I set it before running: drop the weights if the unweighted model came within 0.05 RMSE. It's 0.174 worse instead, and the interval excludes zero.
+- **They also hold up in earlier seasons.** Across 2013–2022, both versions average the same RMSE (4.646 vs 4.647), and the weighted one wins 7 of 10 seasons. When I first tested the weights on the simpler softmax model they helped only 3 of 10; inside the boosting model they're better supported. So the comparison turned a doubtful step into a supported one.
+
+**Final model:** gradient boosting with 7 leaves and 200 trees, weighting recent seasons more (half-life 3 seasons). On 2023 it scores RMSE 3.820, top-3 RMSE 10.288 and MAE 1.622, against 4.713 / 13.006 / 2.223 at the end of Stage 2.
+
+The check is logged as S3-13 in `RESULTS.md` and the Stage 3 table, and the final row is now S3-14. The review in `docs/reviews/stage3_review.md` is updated, and the earlier-season table has an extra column for this check. Everything reran cleanly and is committed (`d2678fe`); nothing is pushed.
+
+Should I freeze this model and start Stage 4, scoring the 2024 and 2025 test sets once and building the recommendation tool?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:13:22 UTC]
+------------------------------------------------------------------------------
+Freeze, start Stage 4
+
+
+ASSISTANT  [2026-12-17 07:14:00 UTC]
+Freezing the Stage 3 model and starting Stage 4. One thing to fix first: the 2026 file will only cover Weeks 1–9, and the week-of-season feature currently divides by the last week in the games file. With a partial file that would divide by 9 instead of 18. I'll switch it to the known season length (17 weeks through 2020, 18 after), which gives identical values on all existing data.
+
+  [tool: Bash] Locate context builder pieces to change
+  [tool: Bash] Use known season length; confirm values unchanged
+
+ASSISTANT  [2026-12-17 07:14:19 UTC]
+Values are unchanged on all existing data. Now the frozen model: a saved artifact, a check that it matches a fresh retrain, and a prediction script for the 2026 file.
+
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\frozen.py
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\predict.py
+  [tool: Bash] Freeze the model and verify retraining reproduces it
+
+ASSISTANT  [2026-12-17 07:14:49 UTC]
+The frozen model reproduces its 2023 score exactly (3.820), and a fresh retrain gives identical predictions. Now the one-time test scoring.
+
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\stage4_testing.py
+  [tool: Bash] Score the frozen model on both test sets once
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\recommend.py
+  [tool: Bash] Try the recommendation tool on 2025 Week 9
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\src\stage4_recommend_backtest.py
+  [tool: Bash] Backtest the recommendation tool on test seasons
+  [tool: Bash] Inspect weekly picks per strategy
+  [tool: Write] <project folder>\SurvivorEdge-DirectLLM\docs\reviews\stage4_review.md
+  [tool: Bash] Check Monte Carlo standard errors of EV
+  [tool: Bash] Update notebook/README and rerun the whole pipeline
+
+ASSISTANT  [2026-12-17 07:18:50 UTC]
+Everything reruns cleanly and the earlier results haven't changed. Quick test of the 2026 prediction script, then commit.
+
+  [tool: Bash] Test prediction script and commit Stage 4
+
+ASSISTANT  [2026-12-17 07:19:13 UTC]
+Stage 4 is done. The frozen model held up on both test sets: it scored better there than on the 2023 tuning season, and about 35–40% better than the simple baseline. Everything is committed to `stage1-data-integration` (commit `6c7da3c`); nothing is pushed.
+
+## Held-out results (scored once, after freezing)
+
+| Test set | Simple baseline | End of Stage 2 | **Frozen model** | Frozen − simple [95% interval] |
+|---|---|---|---|---|
+| **2024**: RMSE | 5.475 | 3.974 | **3.582** | **−1.893** [−2.52, −1.29] |
+| 2024: Top-3 RMSE | 15.46 | 11.00 | **8.58** | −6.88 |
+| 2024: MAE | 2.88 | 1.97 | **1.59** | −1.29 |
+| **2025 Weeks 1–11**: RMSE | 5.709 | 4.239 | **3.465** | **−2.244** [−2.88, −1.54] |
+| 2025: Top-3 RMSE | 16.21 | 11.94 | **9.13** | −7.07 |
+| 2025: MAE | 3.09 | 2.08 | **1.54** | −1.56 |
+
+- **No overfitting to 2023:** RMSE on 2024 (3.58) and 2025 (3.47) is lower than on 2023 (3.82).
+- **Stage 3's improvements held up on the test sets:** −0.39 RMSE on 2024 and −0.78 on 2025 compared with the end-of-Stage-2 model. Top-three RMSE and MAE improved clearly on both.
+- **Most-picked team:** the model's top team was the actual most-picked team in 12 of 18 weeks in 2024 and 7 of 11 in 2025.
+- **Remaining misses:** teams the public picked heavily but the betting lines didn't single out, such as Tampa Bay in 2024 Week 3 (actual 30%, predicted 13%).
+
+## Ready for the 2026 file
+- **Frozen model:** saved in `models/`, together with the training-file fingerprint and library versions. Retraining from scratch gives identical predictions.
+- **Partial-season test:** given only 2025 Weeks 1–9 (as the 2026 file will be), the model predicts exactly the same as with the full season.
+- **What you'll need:** nflverse's 2026 games file, with results through Week 8, next to the test file. Then run:
+
+```powershell
+python src/predict.py --rows <2026 file> --games <nflverse 2026 games> --out <predictions.csv>
+```
+
+## Recommendation tool
+```powershell
+python src/recommend.py --season 2025 --week 9 --pool-size 500 --used BUF,DET,KC
+```
+- **How it decides:** it simulates the week 20,000 times and recommends the team with the best expected share of the pot. A popular team that wins splits the pot with more survivors, so the tool weighs that against each team's chance of winning. It also shows the safest pick and accepts `--min-win-prob`.
+- **Example (2025 Week 9):** it picks Green Bay (87% to win, 11% of entrants) over the slightly safer Rams (89%, 35% of entrants).
+- **Backtest on the test seasons:** with the frozen model's shares, the tool made better-value picks than "always take the safest team" and than the same tool using the simple baseline's shares, in both seasons. It closed 35% (2024) and 65% (2025) of the gap to what perfect knowledge of pick shares would allow.
+- **Small sample:** that's 29 weeks from two seasons, so the win/loss record per strategy is too small to compare.
+- **Limits:** it looks one week ahead only (it doesn't save strong teams for later), and it treats ties as losses.
+
+## Still open
+- **Refitting for 2026:** the model was frozen trained on 2010–2022, as the brief says. Refitting on 2010–2025 before the 2026 test would probably help, but it changes the frozen model, so ask the course staff whether it's allowed.
+- **Ties:** still assumed to eliminate the entrant.
+
+All four stages are on `stage1-data-integration`, with tables in `results/tables/`, the log in `RESULTS.md`, and a review per stage in `docs/reviews/`. Under your rule, nothing goes to `main` without your approval.
+
+Do you approve pushing `stage1-data-integration` to GitHub and opening a pull request into `main`?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:21:08 UTC]
+------------------------------------------------------------------------------
+don't you need the 2026 test set
+
+
+ASSISTANT  [2026-12-17 07:21:16 UTC]
+No. The brief says the 2026 set is handed out only after the model is frozen. That's the point of it: since it doesn't exist while we build, nothing about it can influence the model. Everything up to now (cleaning, tuning on 2023, scoring 2024 and 2025) was meant to happen without it.
+
+We will need it for one last step: scoring the frozen model on 2026 Weeks 1–9, without changing anything. That's ready to go:
+
+- **Prediction:** `src/predict.py` takes the 2026 file and returns a predicted share for every row, plus RMSE, top-3 RMSE and MAE if the file includes the actual shares.
+- **Partial season:** I tested it on 2025 Weeks 1–9 alone, and it matched the full-data predictions exactly.
+- **Logging:** I'd record the 2026 result as an S4 row like 2024 and 2025, against the same baselines, so the scores stay comparable.
+
+Two things to have ready when it arrives:
+
+1. **nflverse's 2026 games file.** The availability features need to know which earlier picks won, and the test file probably won't include scores. nflverse publishes the file in the same format as the raw one you were given. It only needs results through Week 8.
+2. **The file's format.** If its columns or team codes differ from our split files (for example `LAR` instead of `LA`, or `WSH` instead of `WAS`), I'll map them the same way the build script does before predicting. Any mapping is a fixed rule, not a model change.
+
+When you have the file, send me its path and I'll score it.
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:22:03 UTC]
+------------------------------------------------------------------------------
+are we good to test it or is there anything you need from me before
+
+
+ASSISTANT  [2026-12-17 07:22:15 UTC]
+The model side is ready. I need two things from you, and there's one decision I'll default unless you say otherwise.
+
+**What I need**
+
+1. **The 2026 test file.** I don't have it yet. Put it in the `COMP 333` folder or anywhere in the repo, and tell me the path.
+2. **nflverse's 2026 games file, or permission to download it.** The availability features need to know which picks won in Weeks 1–8. I can download it myself if you allow it: it's `games.csv` from the public nflverse `nfldata` repository on GitHub, a few MB, the same source and format as the raw file you were given. I'd keep only the 2026 rows. If you'd rather supply it yourself, that works too.
+
+**The decision I'll default**
+
+3. **Score the frozen model as it is**, trained on 2010–2022, with no refitting on 2023–2025. That's what the brief means by frozen, and it keeps 2026 comparable with the 2024 and 2025 results. If the course staff allow refitting, I'd report the refit model as a second, clearly labelled row, never in place of the frozen one.
+
+**When the file arrives, I'll:**
+- Check it before predicting: columns, team codes such as `LAR`/`WSH` mapped the same way as before, every week totalling about 100%, both moneylines present.
+- Report anything unusual to you rather than quietly cleaning it.
+- Score Weeks 1–9 once, logged as new S4 rows against the same simple and Stage 2 baselines, with the per-week table.
+- Change nothing in the model after seeing the scores.
+
+Can I download nflverse's 2026 games file from GitHub, and where is the 2026 test file?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:22:30 UTC]
+------------------------------------------------------------------------------
+Can we further optimize the rmse at this stage
+
+
+ASSISTANT  [2026-12-17 07:22:45 UTC]
+Yes, but it costs something we can't undo, so it's worth deciding how before doing it.
+
+## The catch
+We've already scored the frozen model on 2024 and 2025, and I've seen where it misses (for example Tampa Bay in 2024 Week 3). Any change made from now on could be steered, even unintentionally, by that knowledge. So:
+- **2024 and 2025 stop being clean held-out tests for a new model.** A new model's scores on them would look better than they really are, and we'd have to say so.
+- **2026 is the only clean test left.** Any further work has to be finished and frozen before the 2026 file is opened.
+
+## Two ways to do it honestly
+
+**A. Keep the current model (cleanest).**
+Score it on 2026 as it is. Its 2024 and 2025 results stay genuinely held-out.
+
+**B. Build a second version, declared up front.**
+- Make changes using 2023 only, under the same rules as before: one change at a time, each logged against the current model.
+- Freeze it as "v2" before 2026 arrives.
+- Score both v1 and v2 on 2026, with v1 reported as the primary result.
+- Report v2's 2024/2025 scores with a note that they were seen during development.
+
+This is how it's handled when a test set has already been looked at.
+
+## What would likely help most under B
+| Change | Expected gain | Why |
+|---|---|---|
+| **Refit on 2010–2025** (same model, more data) | Probably the largest for 2026 | Three more recent seasons, and recent seasons got more weight in Stage 3. It doesn't select anything on the test sets, but afterwards 2024/2025 can't measure it. Check with the course staff that it's allowed. |
+| **50/50 average of the softmax and boosting models** | Small to moderate | They missed in different seasons in the earlier-season check. A fixed 50/50 average involves no tuning. |
+| **"Best available favourite" feature** (Stage 2c round 2) | Moderate on top-3 RMSE | Targets the remaining misses: strong teams that most entrants haven't used yet. |
+| **Boosting with a week-level softmax objective** | Uncertain | Combines the two best ideas, but needs more tuning on 2023, which raises the risk of overfitting it. |
+
+I'd expect B to gain roughly 0.1–0.3 RMSE on 2026, with no guarantee. Since 2026 is our only clean test left, I lean towards A, or B with v1 kept as the primary result.
+
+Do you want to keep the frozen model as is (A), or build a declared v2 alongside it (B)?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:23:45 UTC]
+------------------------------------------------------------------------------
+so is making this v2 is considered dishonest
+
+
+ASSISTANT  [2026-12-17 07:23:53 UTC]
+No. Building a v2 isn't dishonest. What makes it honest or dishonest is how it's reported.
+
+**It's honest if you:**
+- **Say it was built after the first test scores were seen.** One line in the report and a row in `RESULTS.md` is enough.
+- **Keep following the rules.** It's trained on training data only, every choice is made on 2023, changes go in one at a time, and each is logged.
+- **Freeze it before opening the 2026 file**, then score it once on 2026.
+- **Keep v1 visible.** Report its results as they are, since v1 is the model your teammates' results are compared against.
+
+**It would be dishonest if you:**
+- presented v2's 2024/2025 scores as clean held-out results, since we'd already seen those sets;
+- replaced v1 quietly, as if v2 had been the frozen model all along;
+- tuned anything on 2024, 2025 or 2026 scores.
+
+This is a normal situation in practice: a model is tested, someone has an idea, and a new version is developed. The standard is to keep a record and reserve a test set that hasn't been looked at. Here that's 2026, so you'd still have a clean comparison.
+
+**One thing to check:** your brief says results must stay comparable across the team. If teammates report one frozen model each, v1 is your comparable result and v2 is an extra. If the course or your team has a "one submission" rule, check it before building v2.
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:27:18 UTC]
+------------------------------------------------------------------------------
+@"<downloads>\fresh_test_2026_weeks_01_09.csv"
+Here is the 2026 file, however does it meet all your requirements before we proceed with testing it
+
+
+ASSISTANT  [2026-12-17 07:27:27 UTC]
+Checking the file against everything the pipeline needs before scoring anything. These are read-only checks; no predictions yet.
+
+  [tool: Bash] Validate the 2026 test file without scoring
+  [tool: Bash] Recheck team codes against 2025 codes
+
+ASSISTANT  [2026-12-17 07:27:55 UTC]
+The file passes every structural check. One input is still missing before I can score it, and one earlier option has effectively closed.
+
+## What the file passes
+| Check | Result |
+|---|---|
+| Columns | Identical to our split files, same order |
+| Size | 272 rows, season 2026, Weeks 1–9 |
+| Games | Every `game_id` has exactly two rows; team, opponent and moneylines mirror correctly; IDs follow the nflverse format |
+| Team codes | All 32 match ours (`LA`, `WAS`); no `LAR` or `WSH` to remap |
+| Byes | 32 teams in Weeks 1–4, then 28–30. Each team plays 8 or 9 games, which is normal |
+| Missing values / duplicates | None |
+| Weekly totals | Reported shares sum to 99.8–100.2%, inside our 98–102% rule |
+| `normalized_pick_pct` | Matches our rescaling rule exactly |
+| Moneylines | All present. Range −900 to +600; 9 near-even games with both sides negative, as in training data |
+
+No cleaning rule would drop or change a row, so the file can be used as given.
+
+## What's missing: game results
+The file has no scores. The model's availability features need to know which teams won in Weeks 1–8, because entrants who picked a losing team are eliminated. Without results I can't compute those features the way the model was trained, and there's no legitimate substitute.
+
+So I need the nflverse 2026 games file (`games.csv` from the public `nflverse/nfldata` GitHub repository, a few MB, same format as your raw file). I'd use only its 2026 results for Weeks 1–8. Week 9's scores would never be used, since that's the week being predicted.
+
+## The v2 option has effectively closed
+The file you attached shows its contents to me, including the actual 2026 pick shares, so I've now seen the 2026 answers. If we built a v2 from here, 2026 would no longer be a clean test for it, and we'd have no clean test left. That means option A: score the frozen v1 model on 2026 as it is. Nothing has been scored or changed yet, so v1's 2026 result is still a genuine held-out test.
+
+**Once I have the games file, I'll:**
+1. Copy the 2026 file into `data/raw/` unchanged.
+2. Score the frozen model once on Weeks 1–9.
+3. Log it as S4-05 (vs the simple baseline) and S4-06 (vs the Stage 2 model), with the per-week table, as for 2024 and 2025.
+4. Commit to the branch. Nothing gets pushed.
+
+Can I download nflverse's 2026 games file from GitHub so I can score the 2026 test set?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:30:33 UTC]
+------------------------------------------------------------------------------
+@"<downloads>\nflverse_2026_weeks_01_09.csv"
+is this it
+
+  [tool: Bash] Validate 2026 games file against raw format and test file
+  [tool: Bash] Inspect the tied game and outlier score
+
+ASSISTANT  [2026-12-17 07:30:57 UTC]
+Yes, that's the right file, and it checks out. With it, the 2026 data has everything the frozen model needs.
+
+| Check | Result |
+|---|---|
+| Format | Same 46 columns, same order as the raw nflverse file; all regular season 2026 |
+| Coverage | 136 games, Weeks 1–9 |
+| Matches the test file | Same 136 game IDs, none missing or extra; home/away teams agree; moneylines agree exactly for every game |
+| Results | Scores present for every game. Only Weeks 1–8 are used, to know whose picks survived; Week 9's scores are never read |
+| Neutral sites | 7, marked like the training data |
+
+**Two things I noticed, neither a problem:**
+- **One tie:** Giants 27, Commanders 27 in Week 5. We treat ties as losses, so the 0.6% of entrants who picked either team (0.3% each) count as eliminated. If Yahoo treats ties differently, this barely changes the 2026 availability features.
+- **Chicago 59, Carolina 37 in Week 1:** an unusually high score, but only the winner matters to the model, and it's consistent with the recorded result.
+
+Both files are ready, and scoring can only be done once without contaminating the result. When you give the go-ahead I'll:
+- copy both files unchanged into `data/raw/`;
+- score the frozen model once on 2026 Weeks 1–9;
+- log S4-05 (vs the simple baseline) and S4-06 (vs the Stage 2 model), with the per-week table;
+- commit to the branch, with nothing pushed and no model changes.
+
+Should I go ahead and score the frozen model on the 2026 test set?
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:31:56 UTC]
+------------------------------------------------------------------------------
+Score 2026
+
+  [tool: Bash] Copy 2026 files into data/raw and verify identical
+  [tool: Bash] Check line endings and add 2026 to the Stage 4 script
+
+ASSISTANT  [2026-12-17 07:32:23 UTC]
+Both files have LF line endings, so the committed copies will be byte-identical to yours. Scoring now, once.
+
+  [tool: Bash] Score the frozen model on 2026 Weeks 1-9 once
+
+ASSISTANT  [2026-12-17 07:32:34 UTC]
+The 2026 result is in, and it's the best of the three test sets. The earlier 2024 and 2025 results are unchanged. Adding it to the review and committing.
+
+  [tool: Bash] Add 2026 results to review and commit
+
+ASSISTANT  [2026-12-17 07:33:01 UTC]
+The frozen model scored **RMSE 3.281** on the fresh 2026 test set (Weeks 1–9), its best result on any test set. It was scored once, with no model changes; commit `d68e9d9` on the branch, nothing pushed.
+
+## 2026 results (272 rows, 9 weeks)
+
+| Model | RMSE | Top-3 RMSE | MAE |
+|---|---|---|---|
+| Simple baseline | 6.517 | 19.00 | 3.34 |
+| End of Stage 2 | 4.373 | 12.50 | 2.13 |
+| **Frozen model** | **3.281** | **9.25** | **1.46** |
+
+| Comparison | Δ RMSE [95%] | Δ Top-3 RMSE | Δ MAE |
+|---|---|---|---|
+| Frozen vs simple baseline (S4-05) | **−3.235** [−4.31, −2.08] | −9.76 | −1.88 |
+| Frozen vs Stage 2 (S4-06) | **−1.092** [−1.83, −0.29] | −3.26 | −0.67 |
+
+## All evaluation sets
+| | 2023 (tuning) | 2024 | 2025 Weeks 1–11 | **2026 Weeks 1–9** |
+|---|---|---|---|---|
+| Frozen model RMSE | 3.820 | 3.582 | 3.465 | **3.281** |
+| Simple baseline RMSE | 6.314 | 5.475 | 5.709 | 6.517 |
+| Model's top team = actual most-picked | – | 12/18 | 7/11 | 6/9 |
+
+- **No sign of overfitting.** The 2026 score is the lowest of all four sets. On 2026 the frozen model is about 50% better than the simple baseline.
+- **Every stage carried its gain onto data that didn't exist while we built the model.** That includes Stage 3's modeling changes, which add −1.09 on 2026 and whose intervals all exclude 0.
+- **The remaining misses look like the earlier ones:**
+  - Week 2: Tampa Bay, actual 33.8%, predicted 11.6%.
+  - Week 9: Kansas City, actual 25.2%, predicted 12.0%. About 45% of the pool took them in Week 3, and the model treated them as more used up than they really were.
+  - Week 7: Houston, predicted 44.7%, actual 29.3%. The only week where the top team was over-predicted.
+
+## What was saved
+- Both 2026 files are in `data/raw/`, byte-identical to yours.
+- Results are logged as S4-05/S4-06 in `RESULTS.md`, `results/tables/stage4_*.md` and the predictions folder.
+- The Stage 4 review (`docs/reviews/stage4_review.md`) now has a 2026 section, with the input checks and the tie note: the Week 5 Giants–Commanders game counts as a loss.
+
+Everything is on the `stage1-data-integration` branch locally. Under your rule, nothing goes to `main` without your approval.
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:37:20 UTC]
+------------------------------------------------------------------------------
+push the branch and merge into main
+
+  [tool: Bash] Fetch remote and check main can fast-forward
+  [tool: Bash] Push the working branch to GitHub
+  [tool: Bash] Fast-forward main to the branch and push main
+
+ASSISTANT  [2026-12-17 07:38:00 UTC]
+The branch is pushed and merged into `main` on GitHub.
+
+- **Branch pushed:** `stage1-data-integration`, all 12 commits.
+- **Merged into `main`:** a fast-forward merge, possible because `main` hadn't changed since the initial commit, so no merge commit was created. `main` now points to `d68e9d9`, the same commit as the branch.
+- **Your local copy** is back on `stage1-data-integration`.
+
+**What's on `main` now:**
+- the build script and cleaned splits
+- every stage's scripts, tables and review notes
+- the results log (`RESULTS.md`)
+- the frozen model
+- the recommendation tool
+- the 2026 test files and their results
+
+**Colab:** the notebook (`notebooks/pipeline.ipynb`) clones `main` by default. It will now rebuild the splits, rerun every stage and show all the result tables. I haven't run it in Colab myself, so that first run is the one thing still unchecked.
+
+The repo is at https://github.com/R-Mauricio13/SurvivorEdge-DirectLLM
+
+
+------------------------------------------------------------------------------
+USER  [2026-12-17 07:40:34 UTC]
+------------------------------------------------------------------------------
+create a text file of this conversation and push it to main
+
+  [tool: ToolSearch] select:mcp__ccd_session_mgmt__export_transcript
