@@ -1,0 +1,74 @@
+{
+  "id": "S4-05",
+  "stage": "4 Testing",
+  "change": "Held-out test 2026 Wks 1-9 (fresh): frozen model vs simple baseline",
+  "eval_rows": "test 2026 Wks 1-9 (fresh) (272 rows, 9 weeks)",
+  "baseline_label": "Simple baseline: OLS on raw moneylines, train 2010-2022",
+  "new_label": "Frozen Stage 3 model: GBM Poisson 7 leaves x 200 trees, recency half-life 3",
+  "baseline": {
+    "rmse": 6.516679201766984,
+    "top3_rmse": 19.004196623437565,
+    "mae": 3.33849586469669,
+    "n_rows": 272,
+    "n_weeks": 9
+  },
+  "new": {
+    "rmse": 3.281482869881119,
+    "top3_rmse": 9.248186394144325,
+    "mae": 1.4631338263336124,
+    "n_rows": 272,
+    "n_weeks": 9
+  },
+  "diff": {
+    "rmse": -3.235196331885865,
+    "top3_rmse": -9.75601022929324,
+    "mae": -1.8753620383630774
+  },
+  "diff_ci95": {
+    "rmse": [
+      -4.313826131164576,
+      -2.076579655183501
+    ],
+    "top3_rmse": [
+      -13.511084872415346,
+      -5.668475524144923
+    ],
+    "mae": [
+      -2.3113267442619603,
+      -1.4474640386811801
+    ]
+  },
+  "kept": "Final (frozen)",
+  "details": {
+    "frozen_meta": {
+      "spec": {
+        "kind": "gbm",
+        "leaves": 7,
+        "trees": 200,
+        "weight": "recency_h3",
+        "features": [
+          "wp_week_z",
+          "week_frac",
+          "cum_share",
+          "z_x_avail",
+          "z_x_week",
+          "avail_x_week",
+          "avail_log"
+        ]
+      },
+      "train_file_sha256": "65de259f3832360b87cf6bf64bdb5b6a4abcbc9318f20402a50be650ab747e9e",
+      "train_rows": 6654,
+      "sklearn": "1.7.2",
+      "numpy": "2.3.4",
+      "pandas": "2.3.3",
+      "python": "3.13.14",
+      "tune_2023": {
+        "rmse": 3.8195582420098533,
+        "top3_rmse": 10.288214543788158,
+        "mae": 1.6215040117718038,
+        "n_rows": 544,
+        "n_weeks": 18
+      }
+    }
+  }
+}

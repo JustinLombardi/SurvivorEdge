@@ -1,0 +1,85 @@
+{
+  "id": "S3-05",
+  "stage": "3 Modeling",
+  "change": "Recency weights, half-life 3 seasons",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "Softmax (mse) [wp_week_z + week_frac + cum_share + z_x_avail + z_x_week + avail_x_week], offset avail_log (coef 1)",
+  "new_label": "Softmax (mse) [wp_week_z + week_frac + cum_share + z_x_avail + z_x_week + avail_x_week], offset avail_log (coef 1), weights recency_h3",
+  "baseline": {
+    "rmse": 4.14580367118649,
+    "top3_rmse": 11.790110877313847,
+    "mae": 1.7033668363020014,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 4.018627444788693,
+    "top3_rmse": 11.427902957466396,
+    "mae": 1.685335576804814,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.1271762263977969,
+    "top3_rmse": -0.36220791984745127,
+    "mae": -0.018031259497187424
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.19273220951960096,
+      -0.06007483317316076
+    ],
+    "top3_rmse": [
+      -0.574272181977035,
+      -0.16566308698840454
+    ],
+    "mae": [
+      -0.04229600276569439,
+      0.0077977936194504075
+    ]
+  },
+  "kept": "Yes",
+  "details": {
+    "spec": {
+      "kind": "softmax",
+      "loss": "mse",
+      "features": [
+        "wp_week_z",
+        "week_frac",
+        "cum_share",
+        "z_x_avail",
+        "z_x_week",
+        "avail_x_week"
+      ],
+      "offset": "avail_log",
+      "weight": "recency_h3"
+    },
+    "model": {
+      "loss": "mse",
+      "offset": "avail_log",
+      "weight": "recency_h3",
+      "converged": true,
+      "coef_standardized": {
+        "wp_week_z": 2.3193983524623705,
+        "week_frac": 1.0991525077239997e-15,
+        "cum_share": -0.3619010752281102,
+        "z_x_avail": 0.19178544165274736,
+        "z_x_week": 0.02653657814396851,
+        "avail_x_week": -0.8157378354836995
+      },
+      "coef_raw_units": {
+        "wp_week_z": 2.3589023709581087,
+        "week_frac": 3.7355103637738125e-15,
+        "cum_share": -1.2061985517679525,
+        "z_x_avail": 0.18179360593283087,
+        "z_x_week": 0.044392170385444296,
+        "avail_x_week": -1.073404087634592
+      }
+    },
+    "candidates": {
+      "3": 4.018627444788693,
+      "6": 4.068116158278835,
+      "10": 4.095364007402361
+    }
+  }
+}

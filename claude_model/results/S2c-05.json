@@ -1,0 +1,60 @@
+{
+  "id": "S2c-05",
+  "stage": "2c Feature selection",
+  "change": "Single: add used_frac (share of still-alive entrants who already used the team (survivor-weighted))",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "OLS on log(share + 0.1), features wp_week_z, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1), features wp_week_z + used_frac, train 2010-2022",
+  "baseline": {
+    "rmse": 5.2768664048965155,
+    "top3_rmse": 14.305646666610423,
+    "mae": 2.4383804682869035,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 4.895662496152878,
+    "top3_rmse": 13.461360540956182,
+    "mae": 2.3000894323690346,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.38120390874363785,
+    "top3_rmse": -0.8442861256542411,
+    "mae": -0.13829103591786884
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.4687308341775704,
+      -0.28983347863761216
+    ],
+    "top3_rmse": [
+      -1.0560188231878498,
+      -0.6277448064958626
+    ],
+    "mae": [
+      -0.1927156657964878,
+      -0.08798246366124217
+    ]
+  },
+  "kept": "No",
+  "details": {
+    "feature": "used_frac",
+    "model": {
+      "intercept": -0.45126084020936874,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5429986433314706,
+        "used_frac": -0.4173937969509004
+      }
+    },
+    "baseline_model": {
+      "intercept": -0.5537949377018098,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814
+      }
+    }
+  }
+}

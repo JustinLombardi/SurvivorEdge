@@ -1,0 +1,60 @@
+{
+  "id": "S2c-01",
+  "stage": "2c Feature selection",
+  "change": "Single: add win_prob (no-vig win probability (absolute level))",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "OLS on log(share + 0.1), features wp_week_z, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1), features wp_week_z + win_prob, train 2010-2022",
+  "baseline": {
+    "rmse": 5.2768664048965155,
+    "top3_rmse": 14.305646666610423,
+    "mae": 2.4383804682869035,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 5.313502867582463,
+    "top3_rmse": 14.424695831202932,
+    "mae": 2.4665512423140927,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": 0.03663646268594789,
+    "top3_rmse": 0.11904916459250892,
+    "mae": 0.02817077402718926
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.02107924619994852,
+      0.10274342031138999
+    ],
+    "top3_rmse": [
+      -0.08198445477982444,
+      0.34031128649500575
+    ],
+    "mae": [
+      8.575178868979185e-05,
+      0.060415364217087326
+    ]
+  },
+  "kept": "No",
+  "details": {
+    "feature": "win_prob",
+    "model": {
+      "intercept": -1.5267560034486598,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.1257682624649878,
+        "win_prob": 1.9459221314937003
+      }
+    },
+    "baseline_model": {
+      "intercept": -0.5537949377018098,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814
+      }
+    }
+  }
+}

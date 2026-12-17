@@ -1,0 +1,60 @@
+{
+  "id": "S2c-09",
+  "stage": "2c Feature selection",
+  "change": "Single: add strength_sofar (team's mean pre-game win probability in earlier games this season)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "OLS on log(share + 0.1), features wp_week_z, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1), features wp_week_z + strength_sofar, train 2010-2022",
+  "baseline": {
+    "rmse": 5.2768664048965155,
+    "top3_rmse": 14.305646666610423,
+    "mae": 2.4383804682869035,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 5.011055717822196,
+    "top3_rmse": 13.663190813806755,
+    "mae": 2.347433377232331,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.2658106870743193,
+    "top3_rmse": -0.6424558528036677,
+    "mae": -0.09094709105457266
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.3347235422848393,
+      -0.1947852982825381
+    ],
+    "top3_rmse": [
+      -0.8333462785174506,
+      -0.45450190122615997
+    ],
+    "mae": [
+      -0.1321061758558252,
+      -0.051056765161270994
+    ]
+  },
+  "kept": "No",
+  "details": {
+    "feature": "strength_sofar",
+    "model": {
+      "intercept": -0.026473153346083245,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5571159885636165,
+        "strength_sofar": -1.0544351040722806
+      }
+    },
+    "baseline_model": {
+      "intercept": -0.5537949377018098,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814
+      }
+    }
+  }
+}

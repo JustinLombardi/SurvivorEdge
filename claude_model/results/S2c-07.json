@@ -1,0 +1,60 @@
+{
+  "id": "S2c-07",
+  "stage": "2c Feature selection",
+  "change": "Single: add avail_log (log(1 - used_frac + 0.01): availability on the log scale)",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "OLS on log(share + 0.1), features wp_week_z, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1), features wp_week_z + avail_log, train 2010-2022",
+  "baseline": {
+    "rmse": 5.2768664048965155,
+    "top3_rmse": 14.305646666610423,
+    "mae": 2.4383804682869035,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 4.848336295613906,
+    "top3_rmse": 13.4462828374028,
+    "mae": 2.261586132284464,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.42853010928260904,
+    "top3_rmse": -0.8593638292076236,
+    "mae": -0.17679433600243932
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.5480000514112223,
+      -0.3003007362684923
+    ],
+    "top3_rmse": [
+      -1.1076835621525725,
+      -0.6122496455513968
+    ],
+    "mae": [
+      -0.2491968088953313,
+      -0.1119108482877913
+    ]
+  },
+  "kept": "Yes (selected, step 1)",
+  "details": {
+    "feature": "avail_log",
+    "model": {
+      "intercept": -0.4856206861834286,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.535449816170909,
+        "avail_log": 0.13997025174450226
+      }
+    },
+    "baseline_model": {
+      "intercept": -0.5537949377018098,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.5007309502384814
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "baseline_features": [
+    "wp_week_z"
+  ],
+  "baseline_rmse": 5.2768664048965155,
+  "selected_features": [
+    "wp_week_z",
+    "avail_log",
+    "week_frac",
+    "cum_share"
+  ],
+  "selected_rmse": 4.71276813333824,
+  "steps": [
+    {
+      "added": "avail_log",
+      "gain": 0.42853010928260904
+    },
+    {
+      "added": "week_frac",
+      "gain": 0.09148061226488302
+    },
+    {
+      "added": "cum_share",
+      "gain": 0.044087550010783794
+    }
+  ],
+  "final_model": {
+    "intercept": -0.581882281241055,
+    "log_offset": 0.1,
+    "coef": {
+      "wp_week_z": 1.559584551830287,
+      "avail_log": 0.052373947625782014,
+      "week_frac": 0.3356079356606216,
+      "cum_share": -0.49290416044432034
+    }
+  }
+}

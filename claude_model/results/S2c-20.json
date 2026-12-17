@@ -1,0 +1,60 @@
+{
+  "id": "S2c-20",
+  "stage": "2c Feature selection",
+  "change": "Selected set vs baseline: wp_week_z + avail_log + week_frac + cum_share",
+  "eval_rows": "tune 2023 (cleaned), 544 rows",
+  "baseline_label": "OLS on log(share + 0.1), features wp_week_z, train 2010-2022",
+  "new_label": "OLS on log(share + 0.1), features wp_week_z + avail_log + week_frac + cum_share, train 2010-2022",
+  "baseline": {
+    "rmse": 5.2768664048965155,
+    "top3_rmse": 14.305646666610423,
+    "mae": 2.4383804682869035,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "new": {
+    "rmse": 4.71276813333824,
+    "top3_rmse": 13.005547836569194,
+    "mae": 2.2227851581857854,
+    "n_rows": 544,
+    "n_weeks": 18
+  },
+  "diff": {
+    "rmse": -0.5640982715582759,
+    "top3_rmse": -1.3000988300412288,
+    "mae": -0.2155953101011181
+  },
+  "diff_ci95": {
+    "rmse": [
+      -0.6839375187459534,
+      -0.4279202633935011
+    ],
+    "top3_rmse": [
+      -1.5953142306471082,
+      -0.9769330631156669
+    ],
+    "mae": [
+      -0.2817436091843941,
+      -0.1537249571466554
+    ]
+  },
+  "kept": "Yes",
+  "details": {
+    "features": [
+      "wp_week_z",
+      "avail_log",
+      "week_frac",
+      "cum_share"
+    ],
+    "model": {
+      "intercept": -0.581882281241055,
+      "log_offset": 0.1,
+      "coef": {
+        "wp_week_z": 1.559584551830287,
+        "avail_log": 0.052373947625782014,
+        "week_frac": 0.3356079356606216,
+        "cum_share": -0.49290416044432034
+      }
+    }
+  }
+}
