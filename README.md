@@ -29,7 +29,7 @@ Each LLM's pipeline lives in its own folder and is trained and tested on the sam
 
 | Path | Contents |
 | --- | --- |
-| [`data/`](data/) | Raw nflverse and Yahoo extracts, processed training, tuning and test splits, weekly audits, and the SQLite database. Shared by every LLM's pipeline. |
+| [`data/`](data/) | See [data/README.md](data/README.md) for the files before and after each processing step. Raw nflverse and Yahoo extracts, processed training, tuning and test splits, weekly audits, and the SQLite database. Shared by every LLM's pipeline. |
 | [`prompts/`](prompts/) | Prompts and LLM responses, organized by LLM and by project stage. |
 | [`notebooks/`](notebooks/) | Copy of the final Colab notebook. |
 | [`results/`](results/) | Model comparison tables and saved results, one folder per LLM. The Codex comparison is in [results/codex/model-comparison.md](results/codex/model-comparison.md). |
