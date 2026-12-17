@@ -1,0 +1,54 @@
+{
+  "test": "2026 Weeks 1\u20139",
+  "test_weeks": 9,
+  "test_rows": 272,
+  "metric": "Overall RMSE in percentage points on common normalized targets",
+  "stages": [
+    {
+      "stage": "Before preparation",
+      "training_weeks": 223,
+      "training_rows": 6715,
+      "weights": {
+        "odds": -0.0035054321674143907
+      },
+      "overall_rmse_pp": 5.389632063784218,
+      "top_three_rmse_pp": 15.983022249044833,
+      "delta_from_baseline_pp": 0.0
+    },
+    {
+      "stage": "After cleaning",
+      "training_weeks": 221,
+      "training_rows": 6654,
+      "weights": {
+        "odds": -0.0035026082128029046
+      },
+      "overall_rmse_pp": 5.3919572455824,
+      "top_three_rmse_pp": 15.990072601810073,
+      "delta_from_baseline_pp": 0.0023251817981826406
+    },
+    {
+      "stage": "After transformation",
+      "training_weeks": 221,
+      "training_rows": 6654,
+      "weights": {
+        "odds": 11.505128953567763
+      },
+      "overall_rmse_pp": 3.793833636679925,
+      "top_three_rmse_pp": 10.443474294839227,
+      "delta_from_baseline_pp": -1.5957984271042926
+    },
+    {
+      "stage": "After feature selection",
+      "training_weeks": 221,
+      "training_rows": 6654,
+      "weights": {
+        "slope_at_or_below_threshold": 14.198387145532795,
+        "slope_above_threshold": 8.22331433369178,
+        "prior_pick_share_weight": -2.0489205891471407
+      },
+      "overall_rmse_pp": 3.237495785836301,
+      "top_three_rmse_pp": 9.11232986113055,
+      "delta_from_baseline_pp": -2.1521362779479167
+    }
+  ]
+}

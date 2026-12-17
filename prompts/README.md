@@ -1,11 +1,13 @@
 # Prompts and LLM responses
 
-Prompts and LLM guidance are grouped by LLM, one folder per LLM. Each file is ordered by project stage.
+Prompts and LLM guidance are grouped by LLM, one folder per LLM. The summary follows project stages. The full history follows the order of the chat.
 
 | LLM | File | What it holds |
 | --- | --- | --- |
 | Codex | [codex/SurvivorEdge_AI_Prompts.txt](codex/SurvivorEdge_AI_Prompts.txt) | The 14 prompts in stage order, as cleaned-up summaries rather than a verbatim transcript. |
 | Codex | [codex/SurvivorEdge_LLM_Guidance.docx](codex/SurvivorEdge_LLM_Guidance.docx) | Per stage: what was asked, what Codex suggested, how it was checked, and what was chosen. Also the experiment log. |
+| Codex | [codex/SurvivorEdge_Complete_Prompt_History.txt](codex/SurvivorEdge_Complete_Prompt_History.txt) | 319 user messages in chronological order, paired with saved Codex replies and progress updates. Original prompt numbering is preserved. Three messages and one aside were omitted, and SSH key details were redacted. |
+| Codex | [codex/SurvivorEdge_Prompts_By_Stage.txt](codex/SurvivorEdge_Prompts_By_Stage.txt) | The same prompt and response pairs grouped by pipeline stage or related project work. |
 
 ## Stages (Codex)
 

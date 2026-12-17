@@ -70,14 +70,14 @@ def fit_weight(weeks, penalty):
     for slate in weeks.values():
         _, probabilities, shares = zip(*slate)
         observed = math.fsum(p * share for p, share in zip(probabilities, shares))
-        slates.append((probabilities, observed))
+        slates.append((probabilities, observed, math.fsum(shares)))
 
     def gradient(weight):
         # Derivative of mean weekly cross-entropy plus penalty * weight² / 2.
         errors = (
-            math.fsum(p * predicted for p, predicted in zip(probabilities, predict_week(probabilities, weight)))
+            target_mass * math.fsum(p * predicted for p, predicted in zip(probabilities, predict_week(probabilities, weight)))
             - observed
-            for probabilities, observed in slates
+            for probabilities, observed, target_mass in slates
         )
         return math.fsum(errors) / len(slates) + penalty * weight
 
