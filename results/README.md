@@ -1,9 +1,100 @@
 # Results
 
-This page collects every result of the Codex pipeline in one place: the baseline, the final
-model, the effect of each change, and the 2026 test. Every number comes from the JSON files in
-[`codex/`](codex/), which the scripts in `codex_model/src/models/` write. The method behind each
-model is described in [`codex/model-comparison.md`](codex/model-comparison.md).
+This page collects the results for both LLM pipelines in one place: the Codex pipeline in
+[`codex/`](codex/) and the Claude pipeline in [`../claude_model/`](../claude_model/). It opens
+with the Codex versus Claude recommendation comparison, then covers the reported Codex pipeline
+in detail: the baseline, the final model, the effect of each change, and the 2026 test. Codex
+numbers come from the JSON files in [`codex/`](codex/), which the scripts in
+`codex_model/src/models/` write. Claude numbers come from
+[`../claude_model/RESULTS.md`](../claude_model/RESULTS.md) and the records in [`claude/`](claude/).
+The method behind each Codex model is described in [`codex/model-comparison.md`](codex/model-comparison.md).
+
+## LLM recommendation comparison
+
+**Short answer.** Codex gave the stronger plan. Starting from the raw baseline of 5.3896 RMSE,
+the Codex pipeline finishes at 3.2375 on the frozen 2026 Weeks 1-9 test, a gain of 2.1521 points.
+The Claude path finishes at 3.9819, a gain of 1.4077 points. Codex wins by 0.7444 points and keeps
+the simpler final model with three learned numbers. Claude's feature-selection step had the larger
+incremental gain and its recommendations were used as checks, but the final pipeline follows
+Codex.
+
+The table builds both recommendation paths from the same 5.3896 baseline. Delta values are
+cumulative changes versus that baseline, and negative values are better. The final column names
+the lower score and its margin.
+
+| Stage | Baseline | Codex score | Codex delta vs base | Claude score | Claude delta vs base | Better score |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 2a Cleaning | 5.3896 | 5.3920 | +0.0023 | 5.3898 | +0.0002 | Claude by 0.0022 |
+| 2b Transformation | 5.3896 | 3.7938 | -1.5958 | 4.7861 | -0.6035 | Codex by 0.9923 |
+| 2c Feature selection | 5.3896 | 3.2375 | -2.1521 | 3.9819 | -1.4077 | Codex by 0.7444 |
+
+Codex after cleaning is 5.3920, after transformation 3.7938, and after feature selection 3.2375.
+Claude after cleaning is 5.3898, after transformation 4.7861, and after feature selection 3.9819.
+Claude is lower by 0.0022 after cleaning. Codex is lower by 0.9923 after transformation and by
+0.7444 after feature selection. Codex wins the final comparison with 3.2375 versus 3.9819.
+
+### Top-three RMSE by period
+
+The table shows top-three RMSE for the baseline and the final model at each period, the same
+breakdown the Summary section reports, with Claude's model added. The baseline is the odds-only
+model, the final model is the 80% model with prior pick history, and the Claude model is its
+frozen Stage 3 model.
+
+| Period | Baseline top-three | Final top-three | Claude top-three |
+| --- | ---: | ---: | ---: |
+| 2023 (tuning) | 14.7049 | 10.5494 | 10.2882 |
+| 2024 (test) | 12.0087 | 9.2392 | 8.5781 |
+| 2025 Weeks 1-11 (test) | 11.4263 | 9.4411 | 9.1337 |
+| 2026 Weeks 1-9 (frozen-model test) | 10.4435 | 9.1123 | 9.2482 |
+
+*RMSE in percentage points. Lower is better.*
+
+On the clean 2026 test Codex is lower at 9.1123 versus 9.2482. Claude's frozen model is lower in
+the earlier periods, but 2023 was its tuning period, so 2026 is the only clean comparison.
+
+### Stage choices
+
+- **2a Cleaning.** Both effects are negligible and slightly worse than baseline. Claude's score is
+  0.0022 lower, but Codex was kept because its rule is stricter and fully audited. Every training
+  week is a complete slate and the 277-week audit records each cut.
+- **2b Transformation.** Codex gave the largest stage gain in either path at -1.5982 points. Its
+  approach is simpler and matches the simulator because margin-adjusted probabilities and shares
+  sit on the same 0-100% scale.
+- **2c Feature selection.** Claude's step had the larger incremental gain at -0.8042 versus
+  -0.5563, but it uses six features. Codex's simpler 80% cutoff plus one prior-history feature
+  still finishes lower with the larger cumulative gain.
+
+### Why Codex was selected
+
+- **Larger total improvement.** From the 5.3896 baseline, Codex gains 2.1521 points versus
+  Claude at 1.4077 points, a 0.7444 advantage.
+- **Lower final score.** Codex finishes at 3.2375 versus Claude at 3.9819. Codex also reports
+  9.1123 top-three RMSE on the 2026 test.
+- **Simpler final model.** Codex learns three numbers, two slopes for the 80% odds curve and one
+  prior-history weight. Claude documents six features plus interaction, recency, and
+  gradient-boosting work.
+- **Stronger data integrity.** Codex uses whole-week cleaning, separates a reported 0% share from
+  a blank, audits 277 weeks and keeps 268 with each cut recorded, removes margin explicitly, and
+  uses same-season lagged history.
+- **Claude contribution.** Claude's feature-selection step had the larger incremental gain at
+  0.8042 versus 0.5563, and its reporting added confidence intervals and independent
+  verification. These were adopted as checks rather than as the base plan.
+
+### Claude pipeline
+
+Claude's pipeline lives in [`../claude_model/`](../claude_model/). Its frozen model is a
+gradient-boosted Poisson model with 7 leaves and 200 trees and recency weights with a 3-season
+half-life, built on within-week win probability, week, prior pick share, availability, and
+interaction features. Its result log records each preparation and modeling step with 95%
+intervals in [`../claude_model/RESULTS.md`](../claude_model/RESULTS.md). On the 2026 Weeks 1-9
+rows its frozen model scores 3.2815 overall and 9.2482 top-three, against Codex at 3.2375 and
+9.1123. Codex is lower on both measures. The stage table above tracks each recommendation path
+from the 5.3896 baseline, while the frozen model includes the later modeling stages, so the two
+figures answer different questions.
+
+Comparison sources are [`codex/cumulative_preparation_comparison.json`](codex/cumulative_preparation_comparison.json),
+[`codex/fresh_2026_weeks_01_09.json`](codex/fresh_2026_weeks_01_09.json),
+[`../claude_model/RESULTS.md`](../claude_model/RESULTS.md), and [`claude/`](claude/).
 
 ## Summary
 
@@ -42,8 +133,10 @@ and the actual Yahoo pick share of each team in each week.
 | Test | 2025 Weeks 1–11 | 11 | 328 |
 | Frozen-model test | 2026 Weeks 1–9 | 9 | 272 |
 
-All models are fit on the same training rows and scored on the same rows in each period. How
-each data file was made is described in [`../data/README.md`](../data/README.md).
+All models are fit on the same training rows and scored on the same rows in each period. Both
+pipelines are scored on the same rows: 544 for 2023, 544 for 2024, 328 for 2025 Weeks 1-11, and
+272 for 2026 Weeks 1-9. How each data file was made is described in
+[`../data/README.md`](../data/README.md).
 
 ## Baseline model
 
@@ -183,12 +276,13 @@ baseline was better in Weeks 7–9.
   before RMSE became the project's metric and was kept so the fitted weights stay frozen. A
   moderate penalty would have scored slightly lower on 2023 for some models (decisions 22 and 23
   in the [decision log](../codex_model/docs/Survivor%20Pool%20Decision%20Log.md)).
-- **One LLM so far.** These are the Codex pipeline's results. A second LLM's results would go in
-  a folder next to [`codex/`](codex/).
+- **Two LLMs are compared.** The Codex pipeline is in [`codex/`](codex/) and the Claude pipeline
+  is in [`../claude_model/`](../claude_model/). The comparison above uses the same 5.3896
+  baseline.
 
 ## Reproduce
 
-From the `codex_model` folder, with NumPy installed:
+These commands run the Codex pipeline. From the `codex_model` folder, with NumPy installed:
 
 ```
 python src/models/train_odds_baseline.py
