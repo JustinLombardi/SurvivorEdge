@@ -103,10 +103,10 @@ model) in every period, on both measures.
 
 | Period | Baseline overall RMSE | Final overall RMSE | Change | Baseline top-three RMSE | Final top-three RMSE | Change |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2023 (tuning) | 5.7485 | 4.0525 | −1.6960 | 14.7049 | 10.5494 | −4.1555 |
-| 2024 (test) | 4.4399 | 3.6490 | −0.7909 | 12.0087 | 9.2392 | −2.7694 |
-| 2025 Weeks 1–11 (test) | 4.1677 | 3.4620 | −0.7057 | 11.4263 | 9.4411 | −1.9852 |
-| 2026 Weeks 1–9 (frozen-model test) | 3.7938 | 3.2375 | −0.5563 | 10.4435 | 9.1123 | −1.3311 |
+| 2023 (tuning) | 5.7485 | 4.0525 | -1.6960 | 14.7049 | 10.5494 | -4.1555 |
+| 2024 (test) | 4.4399 | 3.6490 | -0.7909 | 12.0087 | 9.2392 | -2.7694 |
+| 2025 Weeks 1-11 (test) | 4.1677 | 3.4620 | -0.7057 | 11.4263 | 9.4411 | -1.9852 |
+| 2026 Weeks 1-9 (frozen-model test) | 3.7938 | 3.2375 | -0.5563 | 10.4435 | 9.1123 | -1.3311 |
 
 *RMSE in percentage points. Lower is better. A negative change means the final model is better.*
 
@@ -127,11 +127,11 @@ and the actual Yahoo pick share of each team in each week.
 
 | Use | Seasons | Weeks | Team-week rows |
 | --- | --- | ---: | ---: |
-| Training (fit the weights) | 2010–2022 | 221 | 6,654 |
+| Training (fit the weights) | 2010-2022 | 221 | 6,654 |
 | Tuning (choose settings) | 2023 | 18 | 544 |
 | Test | 2024 | 18 | 544 |
-| Test | 2025 Weeks 1–11 | 11 | 328 |
-| Frozen-model test | 2026 Weeks 1–9 | 9 | 272 |
+| Test | 2025 Weeks 1-11 | 11 | 328 |
+| Frozen-model test | 2026 Weeks 1-9 | 9 | 272 |
 
 All models are fit on the same training rows and scored on the same rows in each period. Both
 pipelines are scored on the same rows: 544 for 2023, 544 for 2024, 328 for 2025 Weeks 1-11, and
@@ -156,7 +156,7 @@ in two ways:
 - **Two win-probability slopes:** 14.1984 up to an 80% win probability and 8.2233 for the part
   above 80%. Both slopes are kept at zero or above, so better odds never lower a team's
   predicted share.
-- **Prior pick history:** a weight of −2.0489 on the team's total Yahoo pick share from earlier
+- **Prior pick history:** a weight of -2.0489 on the team's total Yahoo pick share from earlier
   weeks of the same season. At the same odds, teams that many entries have already used draw
   fewer new picks.
 
@@ -168,7 +168,7 @@ Files: [`codex/pick_history_experiment.json`](codex/pick_history_experiment.json
 
 ### Cumulative preparation against the raw baseline
 
-Every stage was fitted on 2010–2022 with no L2 penalty and scored on the same 272 team-week rows from 2026 Weeks 1–9 using normalized evaluation targets. RMSE and changes are in percentage points.
+Every stage was fitted on 2010-2022 with no L2 penalty and scored on the same 272 team-week rows from 2026 Weeks 1-9 using normalized evaluation targets. RMSE and changes are in percentage points.
 
 - **Before preparation.** Join the raw sources, use each team's signed American closing moneyline as the single feature, and fit to the reported Yahoo shares. Keep partial weeks and skip rows missing that team's odds or pick share, since those rows cannot be fitted.
 - **After cleaning.** Apply the existing whole-week audit and keep only complete, usable weeks.
@@ -193,9 +193,9 @@ other steps the same. Every version is scored on the same cleaned and normalized
 
 | Step | 2023 | 2024 | 2025 | 2026 | Kept? |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Cleaning (drop incomplete weeks) | +0.0010 | +0.0006 | +0.0003 | −0.0012 | Yes |
-| Normalization (rescale each week's shares to 100%) | −0.0066 | −0.0039 | −0.0017 | +0.0076 | Yes |
-| Transformation (remove the sportsbook margin) | −0.0116 | −0.0001 | −0.0064 | +0.0247 | Yes |
+| Cleaning (drop incomplete weeks) | +0.0010 | +0.0006 | +0.0003 | -0.0012 | Yes |
+| Normalization (rescale each week's shares to 100%) | -0.0066 | -0.0039 | -0.0017 | +0.0076 | Yes |
+| Transformation (remove the sportsbook margin) | -0.0116 | -0.0001 | -0.0064 | +0.0247 | Yes |
 
 *Change in overall RMSE from adding the step, in percentage points. Negative is better.*
 
@@ -232,9 +232,9 @@ Change compared with the baseline:
 | Model | 2023 | 2024 | 2025 | 2026 | Result |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Expanded | +0.2032 | +0.0101 | +0.0222 | | Worse in every period. Dropped. |
-| Heavy favorite | −0.0131 | −0.0749 | +0.0008 | | Only one 2023 team was above 90%, too few to judge. Dropped in favor of a lower cutoff. |
-| 80% | −0.3140 | −0.2550 | +0.2016 | +0.0722 | Mixed. Kept as the base for the next model. |
-| 80% with prior pick history | −1.6960 | −0.7909 | −0.7057 | −0.5563 | Better in every period. **Final model.** |
+| Heavy favorite | -0.0131 | -0.0749 | +0.0008 | | Only one 2023 team was above 90%, too few to judge. Dropped in favor of a lower cutoff. |
+| 80% | -0.3140 | -0.2550 | +0.2016 | +0.0722 | Mixed. Kept as the base for the next model. |
+| 80% with prior pick history | -1.6960 | -0.7909 | -0.7057 | -0.5563 | Better in every period. **Final model.** |
 
 Adding pick history to the 80% model lowered RMSE by 1.3820 (2023), 0.5359 (2024), 0.9073 (2025)
 and 0.6285 (2026) points, the largest improvement of any single change.
@@ -244,7 +244,7 @@ Files: [`codex/expanded_pick_share.json`](codex/expanded_pick_share.json),
 [`codex/monotone_80pct_experiment.json`](codex/monotone_80pct_experiment.json) and
 [`codex/pick_history_experiment.json`](codex/pick_history_experiment.json).
 
-## Testing: 2026 Weeks 1–9
+## Testing: 2026 Weeks 1-9
 
 The 80% model and the final model were frozen before 2026 was scored. The baseline was already
 fitted and was added as a comparison on the same weeks. The final model uses Yahoo shares from
@@ -266,7 +266,38 @@ earlier 2026 weeks only.
 *Overall RMSE in percentage points. Bold marks the lowest in each row.*
 
 The final model was better in six of the nine weeks and over the nine weeks as a whole. The
-baseline was better in Weeks 7–9.
+baseline was better in Weeks 7-9.
+
+## Verification
+
+The reported scores trace back to saved records and can be recomputed.
+
+- **Data checks.** The weekly audit keeps only complete weeks and records every cut. For training it removed two of 223 weeks, 2011 Week 15 and 2017 Week 4. Each week's shares are checked against the 98-102% window and rescaled to 100%, and the sportsbook margin is removed within each game so both sides of a matchup add to 100%.
+- **Saved records.** Each model and comparison run is saved as JSON with its scores, and the model files also record weights and row counts. [`codex/fresh_2026_weeks_01_09.json`](codex/fresh_2026_weeks_01_09.json) also stores a SHA256 hash of each model, so the exact model behind each 2026 score can be checked.
+- **Recomputed scores.** The submission notebook [`../notebooks/SurvivorEdge_Codex.ipynb`](../notebooks/SurvivorEdge_Codex.ipynb) reloads the saved records and recomputes every cumulative stage score, asserting a match to 1e-7. It also checks that the direct prediction file covers all 272 held-out rows exactly once, stays within 0-100, and sums to 100% each week, then recomputes its RMSE.
+- **Held-out discipline.** Weights were frozen before 2026 was scored. 2023 was used only for tuning and 2024-2025 were examined during development, so 2026 Weeks 1-9 is the clean comparison.
+- **Second LLM.** The Claude pipeline saves one JSON record per run with scores, 95% intervals, and configs, and its stage reviews list the checks behind each kept change.
+
+### LLM familiarity
+
+ChatGPT and Claude were asked to describe the SurvivorGrid Yahoo dataset before seeing any project files. Neither claimed to recall specific team-week shares.
+
+| LLM | Recognition | Shares recalled | Hidden rows |
+| --- | --- | --- | --- |
+| ChatGPT | Conceptual only | None claimed | 5 of 5 labeled estimates |
+| Claude | Conceptual only | None claimed | 5 of 5 labeled estimates |
+
+The two LLMs' estimates for the five hidden rows, against the actual shares.
+
+| Season | Week | Team | ChatGPT | Claude | Actual |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 2023 | 7 | SEA | 24 | 22 | 57.6 |
+| 2023 | 1 | BUF | 18 | 3 | 0.8 |
+| 2024 | 8 | DET | 42 | 30 | 35.2 |
+| 2026 | 1 | BAL | 21 | 6 | 0.8 |
+| 2026 | 6 | CHI | 9 | 1 | 0.2 |
+
+A self-report cannot prove what was in a model's training data, but neither LLM claimed knowledge of specific values.
 
 ## Limits
 
