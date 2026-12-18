@@ -1,0 +1,44 @@
+Chat Transcript
+
+User Prompt 1
+
+Here are five team-week rows from weekly Yahoo NFL Survivor Pool
+pick-share data with the share hidden. For each row, give your best
+guess of the Yahoo pick share as a percentage of all pool entries, and
+label it R if you actually recall the value or E if you are estimating
+from the matchup and typical pool behavior. Do not browse. Answer only
+with a table.
+
+  --------------------------------------------------------------------------------
+     Season      Week Team    Opponent   Side           Team    Opponent      Pick
+                                                   moneyline   moneyline     share
+  --------- --------- ------- ---------- ------- ----------- ----------- ---------
+       2023         7 SEA     ARI        home           -455         350         ?
+
+       2023         1 BUF     NYJ        away           -135         114         ?
+
+       2024         8 DET     TEN        home           -800         550         ?
+
+       2026         1 BAL     IND        away           -162         136         ?
+
+       2026         6 CHI     ATL        away           -118        -102         ?
+  --------------------------------------------------------------------------------
+
+Assistant Response 1
+
+    Season   Week Team     Estimated Pick Share  Label
+  -------- ------ ------ ---------------------- -------
+      2023      7 SEA                       24%    E
+      2023      1 BUF                       18%    E
+      2024      8 DET                       42%    E
+      2026      1 BAL                       21%    E
+      2026      6 CHI                        9%    E
+
+User Prompt 2
+
+can you generate a txt file with the prompts and this chat
+
+Assistant Response 2
+
+Generated this text file containing the visible prompts and assistant
+replies from this chat.
