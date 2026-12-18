@@ -23,7 +23,7 @@ Each LLM's pipeline lives in its own folder and is trained and tested on the sam
 
 ## Colab notebook
 
-- [Codex submission notebook](notebooks/SurvivorEdge_Codex.ipynb) runs the agreed pipeline stage by stage and verifies the cumulative RMSE scores. The final shared Colab link is pending.
+- [Codex submission notebook](notebooks/SurvivorEdge_Codex.ipynb) runs the agreed pipeline stage by stage and verifies the cumulative RMSE scores. Shared Colab project: https://colab.research.google.com/drive/1YyEMe_J1rtfkA8xa5Rh9ZY33wgKdLvUs?usp=sharing
 - [SurvivorEdge demo](notebooks/SurvivorEdge_Demo.ipynb) shows the model experiments and recommendation simulator.
 
 ## Repository structure
