@@ -1,131 +1,224 @@
-"""One-week survivor pick recommendation built on the frozen pick-share model.
+"""One-week survivor pick recommendation built on the predicted pick shares.
 
-For each team you haven't used, it estimates the expected value (EV) of picking it this
-week by simulation:
-  - Each game's winner is drawn from the no-vig closing-line win probability.
-  - The other N-1 entrants' picks are drawn from the predicted pick shares.
-  - If your team wins, your equity is N / (1 + K), where K is the number of other entrants
-    who also survived. That's your share of the pot if the pool ended this week, relative
-    to an even split (1.0 = fair share). If you lose, it's 0, except when every entrant
-    loses: most pools then carry everyone forward, so it counts as 1.0.
-The recommended pick maximizes EV. A team many others are on earns less when it wins,
-because more survivors share the pot. A safer team that is heavily picked can therefore
-rank below a slightly riskier, less popular one. That is the safety-vs-payoff balance.
+The tool ranks picks by EXPECTED SHARE OF THE POT (`pot_share_table`,
+`recommend_pot`; user decision after the Stage 4 test, see D4-07): win
+probability adjusted for how many entries would survive with you, computed
+exactly over every outcome of the week's games.
 
-Limits (documented in docs/reviews/stage4_review.md): one-week horizon (it does not save
-strong teams for later weeks); games are treated as independent; other entrants pick
-independently according to the predicted shares; ties count as losses.
+Protocol v1 rule (fixed before the test splits were read, docs/stage4_protocol.md),
+kept so the frozen test evaluation stays reproducible:
+for each team i playing this week, with de-vigged win probability p_i and
+predicted pool share s_i (fractions; shares sum to 1 over the week):
 
-Command line (uses the frozen model and the data in data/):
-    python src/recommend.py --season 2025 --week 9 --pool-size 500 --used BUF,DET,KC
-For new data (e.g. 2026), add --rows <team-week csv> --games <nflverse games csv>.
+    field survival if i wins:  E_i = s_i + sum over j not in {i, opp(i)} of s_j * p_j
+                                      (i's pickers all survive, opp(i)'s pickers all lose,
+                                       every other game independent)
+    leverage value:            V_i = p_i / E_i
+
+V_i is the expected multiple of the field's survival rate that a pick of i
+achieves: P(you survive) divided by the share of the pool expected to survive
+with you. The tool recommends the unused team with the highest V_i. A pick
+with high win probability that much of the pool also takes scores lower than
+an almost-as-safe pick the pool is ignoring.
+
+Inputs used are known before picks lock: the closing moneylines (same timing
+assumption as D2b-03) and the model's predicted shares. Game results are used
+only to evaluate recommendations afterwards, never to make them.
+
+Alternative not used: pick the highest win probability ("chalk"). It is
+reported as the comparison strategy.
 """
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
+import json
 
 import numpy as np
 import pandas as pd
 
-from features import add_features
+WEEK = ["season", "week"]
 
 
-def evaluate_picks(week: pd.DataFrame, share_col: str, pool_size: int, n_sims: int = 20000,
-                   seed: int = 0, win_col: str = "win_prob") -> pd.DataFrame:
-    """EV of picking each team in one week. `week` has one row per team with game_id,
-    team, opponent, side, a share column (percent, sums to ~100) and a win probability."""
-    if pool_size < 1:
-        raise ValueError("pool_size must be at least 1 (you)")
-    w = week.reset_index(drop=True)
-    rng = np.random.default_rng(seed)
-    T = len(w)
-    # Game outcomes: one draw per game, applied to both teams.
-    home = w[w.side == "home"].set_index("game_id")
-    u = rng.random((n_sims, len(home)))
-    home_wins = pd.DataFrame(u < home[win_col].to_numpy()[None, :], columns=home.index)
-    W = np.empty((n_sims, T), bool)
-    for i, r in w.iterrows():
-        hw = home_wins[r.game_id].to_numpy()
-        W[:, i] = hw if r.side == "home" else ~hw
-    # Other entrants' picks.
-    others = pool_size - 1
-    p = np.clip(w[share_col].to_numpy(float), 0, None)
-    p = p / p.sum()
-    C = rng.multinomial(others, p, size=n_sims) if others > 0 else np.zeros((n_sims, T), int)
-    K = (C * W).sum(1)                                   # other survivors per simulation
-    eq_if_win = pool_size / (1.0 + K)
+def leverage_table(week: pd.DataFrame, share_col: str, prob_col: str = "win_prob") -> pd.DataFrame:
+    """V_i for every team in ONE week. `week` needs team, opponent, prob_col, share_col
+    (shares in percent, summing to 100)."""
+    if week[WEEK].drop_duplicates().shape[0] != 1:
+        raise ValueError("leverage_table takes exactly one week")
+    s = week[share_col].to_numpy(float) / week[share_col].sum()
+    p = week[prob_col].to_numpy(float)
+    sp = pd.Series(s * p, index=week["team"].to_numpy())
+    total = sp.sum()
+    opp_sp = sp.reindex(week["opponent"].to_numpy()).fillna(0.0).to_numpy()
+    E = s + (total - s * p - opp_sp)
+    out = week[["season", "week", "team", "opponent", prob_col, share_col]].copy()
+    out["field_survival_if_win"] = E
+    out["leverage"] = p / E
+    return out.sort_values("leverage", ascending=False).reset_index(drop=True)
+
+
+DEFAULT_POOL_SIZE = 1000
+
+
+def _outcomes(week: pd.DataFrame, share_col: str, prob_col: str):
+    """Every win/loss combination of the week's games (2^games; at most 65,536),
+    with its probability and the share of the pool that survives it.
+    Games are independent; each game's two win probabilities sum to 1."""
+    shares = week.set_index("team")[share_col] / week[share_col].sum()
+    probs = week.set_index("team")[prob_col]
+    gm = week.drop_duplicates("game_id")[["game_id", "team", "opponent"]].reset_index(drop=True)
+    k = len(gm)
+    bits = ((np.arange(2 ** k)[:, None] >> np.arange(k)) & 1).astype(bool)   # True = listed team wins
+    p_a, p_b = probs[gm.team].to_numpy(), probs[gm.opponent].to_numpy()
+    s_a, s_b = shares[gm.team].to_numpy(), shares[gm.opponent].to_numpy()
+    prob = np.where(bits, p_a / (p_a + p_b), p_b / (p_a + p_b)).prod(axis=1)
+    field = np.where(bits, s_a, s_b).sum(axis=1)
+    return gm, bits, prob, field
+
+
+def pot_share_table(week: pd.DataFrame, share_col: str, prob_col: str = "win_prob",
+                    pool_size: int = DEFAULT_POOL_SIZE) -> pd.DataFrame:
+    """Rank every team in ONE week by expected share of the pot.
+
+    If you pick team i in a pool of N other entries whose picks are spread as
+    `share_col`, and fraction F of them survive the week, you split the pot with
+    N*F others, so your share is 1/(N*F + 1) if i wins and 0 if it loses:
+
+        expected pot share_i = sum over outcomes where i wins of P(outcome) / (N*F + 1)
+
+    computed exactly over every outcome of the week's games. It is reported as
+    pot_multiple = (N + 1) * expected pot share: 1.0 is the share every entry
+    would get if all were equal; above 1 is better than an average entry.
+    A loss by a popular favourite drops F and raises the share of everyone else
+    who survives, which is why this can rank a slightly less safe, less popular
+    team above the safest one. (One-week view: the pot is treated as split among
+    this week's survivors.)"""
+    if week[WEEK].drop_duplicates().shape[0] != 1:
+        raise ValueError("pot_share_table takes exactly one week")
+    gm, bits, prob, field = _outcomes(week, share_col, prob_col)
+    pay = prob / (pool_size * field + 1.0)
     rows = []
-    for i, r in w.iterrows():
-        won = W[:, i]
-        eq = np.where(won, eq_if_win, np.where(K == 0, 1.0, 0.0))
-        rows.append({"team": r.team, "opponent": r.opponent, "win_prob": float(r[win_col]),
-                     "pick_share": float(r[share_col]),
-                     "others_surviving_if_win": float(K[won].mean() / others) if others and won.any() else np.nan,
-                     "ev": float(eq.mean()), "ev_se": float(eq.std() / np.sqrt(n_sims))})
-    return pd.DataFrame(rows).sort_values("ev", ascending=False).reset_index(drop=True)
+    for k, g in gm.iterrows():
+        for team, wins in ((g.team, bits[:, k]), (g.opponent, ~bits[:, k])):
+            p_win = prob[wins].sum()
+            rows.append({"team": team, "p_win": p_win,
+                         "field_survival_if_win": float((prob[wins] * field[wins]).sum() / p_win),
+                         "field_survival_if_lose": float((prob[~wins] * field[~wins]).sum() / (1 - p_win)),
+                         "expected_pot_share": float(pay[wins].sum()),
+                         "pot_multiple": float((pool_size + 1) * pay[wins].sum())})
+    t = week[["season", "week", "team", "opponent", prob_col, share_col]].merge(pd.DataFrame(rows), on="team")
+    t["safest_rank"] = t[prob_col].rank(ascending=False, method="min").astype(int)
+    t = t.sort_values("pot_multiple", ascending=False).reset_index(drop=True)
+    t.insert(0, "pot_rank", range(1, len(t) + 1))
+    return t
 
 
-def recommend(week: pd.DataFrame, pool_size: int, used=(), share_col: str = "predicted_pick_pct",
-              min_win_prob: float = 0.0, n_sims: int = 20000, seed: int = 0) -> dict:
-    """Recommendation for one week. Returns the EV table for available teams, the EV pick
-    and the safest pick (highest win probability)."""
-    week = week if "win_prob" in week else add_features(week)
-    ev = evaluate_picks(week, share_col, pool_size, n_sims, seed)
-    avail = ev[~ev.team.isin(set(used)) & (ev.win_prob >= min_win_prob)].reset_index(drop=True)
-    if avail.empty:
-        raise ValueError("no available team meets the constraints")
-    return {"table": avail, "ev_pick": avail.iloc[0].team,
-            "safest_pick": avail.loc[avail.win_prob.idxmax(), "team"]}
+def recommend_pot(week: pd.DataFrame, share_col: str, used: tuple[str, ...] = (), prob_col: str = "win_prob",
+                  pool_size: int = DEFAULT_POOL_SIZE) -> pd.Series:
+    """The tool's pick: highest expected share of the pot among teams not yet used."""
+    t = pot_share_table(week, share_col, prob_col, pool_size)
+    t = t[~t["team"].isin(used)]
+    if t.empty:
+        raise ValueError("every team this week has been used")
+    return t.iloc[0]
 
 
-def predicted_week(season: int, week: int, rows_path: Path | None = None,
-                   games_path: Path | None = None) -> pd.DataFrame:
-    """Frozen-model predictions for one week, using only earlier weeks for context."""
-    import frozen
-    from build_dataset import GAMES_FILE, OUT_DIR
-    from context_features import build_context
-    if rows_path is None:
-        rows = pd.concat([pd.read_csv(p) for p in sorted(OUT_DIR.glob("*.csv")) if p.name != "dropped_rows.csv"])
-    else:
-        rows = pd.read_csv(rows_path)
-    rows = rows[rows.season == season]
-    games = pd.read_csv(games_path or GAMES_FILE)
-    games = games[games.season == season]
-    ctx = build_context(games, rows[["season", "week", "team", "yahoo_pick_pct"]]) if rows_path else build_context()
-    wk = rows[rows.week == week].copy()
-    if wk.empty:
-        raise SystemExit(f"no rows for {season} week {week}")
-    wk["predicted_pick_pct"] = frozen.predict(wk, ctx)
-    return add_features(wk)
+def recommend(week: pd.DataFrame, share_col: str, used: tuple[str, ...] = (), prob_col: str = "win_prob") -> pd.Series:
+    """Protocol v1 rule (frozen for the Stage 4 test): highest leverage p / E among unused teams."""
+    t = leverage_table(week, share_col, prob_col)
+    t = t[~t["team"].isin(used)]
+    if t.empty:
+        raise ValueError("every team this week has been used")
+    return t.iloc[0]
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--season", type=int, required=True)
-    ap.add_argument("--week", type=int, required=True)
-    ap.add_argument("--pool-size", type=int, required=True, help="entrants still alive, including you")
-    ap.add_argument("--used", default="", help="comma-separated team codes you already used (nflverse codes)")
-    ap.add_argument("--min-win-prob", type=float, default=0.0, help="only consider teams at least this likely to win")
-    ap.add_argument("--sims", type=int, default=20000)
-    ap.add_argument("--rows", type=Path)
-    ap.add_argument("--games", type=Path)
+def chalk(week: pd.DataFrame, used: tuple[str, ...] = (), prob_col: str = "win_prob") -> pd.Series:
+    """Comparison strategy: the unused team with the highest win probability."""
+    t = week[~week["team"].isin(used)]
+    return t.loc[t[prob_col].idxmax()]
+
+
+def game_results(games: pd.DataFrame, code_map: dict) -> pd.DataFrame:
+    """Team-level win indicator from the raw schedule. A tie counts as a loss
+    (the usual survivor rule; assumption). Used only for evaluation."""
+    g = games[["game_id", "home_team", "away_team", "home_score", "away_score"]].copy()
+    home = pd.DataFrame({"game_id": g.game_id, "team": g.home_team.replace(code_map),
+                         "won": (g.home_score > g.away_score).astype(int)})
+    away = pd.DataFrame({"game_id": g.game_id, "team": g.away_team.replace(code_map),
+                         "won": (g.away_score > g.home_score).astype(int)})
+    return pd.concat([home, away], ignore_index=True)
+
+
+def evaluate_week(week: pd.DataFrame, pred_col: str, actual_col: str = "normalized_pick_pct",
+                  prob_col: str = "win_prob") -> list[dict]:
+    """Score three pickers on one week (needs a `won` column):
+      tool   - leverage with the model's predicted shares (what the tool would do)
+      chalk  - highest win probability
+      oracle - leverage with the actual shares (unknowable before lock; upper reference)
+    For each pick, report:
+      exante_value  - p_i / E_i computed with the ACTUAL shares: the pick's true
+                      expected leverage, given the closing lines (low variance)
+      won, field_survival (actual share of the pool whose team won),
+      realized_multiplier = won / field_survival (what the pick actually earned)."""
+    true = leverage_table(week, actual_col, prob_col).set_index("team")
+    true_pot = pot_share_table(week, actual_col, prob_col).set_index("team")
+    field = (week[actual_col] * week["won"]).sum() / week[actual_col].sum()
+    picks = {"tool": recommend(week, pred_col, prob_col=prob_col)["team"],
+             "chalk": chalk(week, prob_col=prob_col)["team"],
+             "oracle": recommend(week, actual_col, prob_col=prob_col)["team"],
+             "pot_tool": recommend_pot(week, pred_col, prob_col=prob_col)["team"],
+             "pot_oracle": recommend_pot(week, actual_col, prob_col=prob_col)["team"]}
+    out = []
+    w = week.set_index("team")
+    for name, team in picks.items():
+        won = int(w.loc[team, "won"])
+        out.append({"season": int(week.season.iloc[0]), "week": int(week.week.iloc[0]), "picker": name,
+                    "team": team, "win_prob": float(w.loc[team, prob_col]),
+                    "pred_share": float(w.loc[team, pred_col]), "actual_share": float(w.loc[team, actual_col]),
+                    "exante_value": float(true.loc[team, "leverage"]),
+                    "exante_pot_multiple": float(true_pot.loc[team, "pot_multiple"]), "won": won,
+                    "field_survival": float(field),
+                    "realized_multiplier": won / field if field > 0 else np.nan,
+                    "realized_pot_multiple": (DEFAULT_POOL_SIZE + 1) * won / (DEFAULT_POOL_SIZE * field + 1)})
+    return out
+
+
+def main() -> None:  # pragma: no cover - thin CLI
+    """python recommend.py SEASON WEEK [--used KC,BUF] [--pool-size 1000]
+    Fits the Stage 3 final model on 2010-2022 and prints the leverage table for a
+    week that is in one of the hash-checked splits."""
+    import build_splits as bs
+    import features as F
+    import pipeline as P
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("season", type=int)
+    ap.add_argument("week", type=int)
+    ap.add_argument("--used", default="", help="teams already used, comma-separated")
+    ap.add_argument("--pool-size", type=int, default=DEFAULT_POOL_SIZE, help="number of other entries in the pool")
     a = ap.parse_args()
-    used = [t.strip().upper() for t in a.used.split(",") if t.strip()]
-    wk = predicted_week(a.season, a.week, a.rows, a.games)
-    unknown = set(used) - set(pd.concat([wk.team, wk.opponent]))
-    if unknown:
-        print(f"Note: {sorted(unknown)} not playing this week (or unknown codes); ignored for this week.")
-    r = recommend(wk, a.pool_size, used, min_win_prob=a.min_win_prob, n_sims=a.sims)
-    t = r["table"].copy()
-    t["win_prob"] = (100 * t.win_prob).round(1)
-    t["pick_share"] = t.pick_share.round(1)
-    t["others_surviving_if_win"] = (100 * t.others_surviving_if_win).round(1)
-    t["ev"] = t.ev.round(3)
-    print(f"{a.season} Week {a.week}, pool of {a.pool_size}, used: {', '.join(used) or 'none'}")
-    print(t.drop(columns="ev_se").head(12).to_string(index=False))
-    print(f"\nEV pick: {r['ev_pick']}   Safest pick: {r['safest_pick']}")
-    print("EV = expected share of the pot relative to an even split if the pool ended this week (1.0 = fair).")
+    used = tuple(t for t in a.used.split(",") if t)
+    if a.season == 2026:
+        # 2026 has no Yahoo shares: use the frozen predictions (pipeline.run_predict_2026).
+        feats = pd.read_csv(P.PRED_2026_FILE).rename(columns={"pred_final": "pred_share"})
+        feats = feats[feats.week == a.week]
+        if feats.empty:
+            raise SystemExit(f"no 2026 week {a.week} in {P.PRED_2026_FILE.name}")
+    else:
+        spec = json.loads(P.FINAL_MODEL_FILE.read_text())["spec"]
+        games, picks = bs.load_raw()
+        split = {s: n for n, rng in [("train_2010_2022", range(2010, 2023)), ("tune_2023", [2023]),
+                                     ("test_2024", [2024]), ("test_2025_w01_11", [2025])] for s in rng}[a.season]
+        rows = bs.load_split(split)
+        rows = rows[(rows.season == a.season) & (rows.week == a.week)]
+        feats = F.add_all_features(rows, games, picks, bs.FRANCHISE_MAP)
+        tr = P.load_train_tune_2c()[0]
+        feats["pred_share"] = P.make_model(spec).fit(tr).predict(feats)
+    t = pot_share_table(feats, "pred_share", pool_size=a.pool_size)
+    t["used"] = t.team.isin(used)
+    pd.set_option("display.width", 200)
+    print(t.round(4).to_string(index=False))
+    print(f"\nPool of {a.pool_size} other entries; used: {', '.join(used) or 'none'}")
+    print("Recommended:", recommend_pot(feats, "pred_share", used, pool_size=a.pool_size)["team"])
 
 
 if __name__ == "__main__":

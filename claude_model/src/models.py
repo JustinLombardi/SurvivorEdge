@@ -1,152 +1,267 @@
-"""Models. Every model returns a raw score per row; `to_weekly_shares` turns raw
-scores into pick shares that sum to 100 each week, the same way for every model.
-"""
+"""Models. Every model outputs a continuous share per team-week, normalized
+so each week sums to 100 (see evaluate.normalize_week)."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LinearRegression
 
-BASELINE_FEATURES = ["team_closing_moneyline", "opponent_closing_moneyline"]
+from evaluate import TARGET, normalize_week
 
 
-def to_weekly_shares(df: pd.DataFrame, raw: np.ndarray) -> np.ndarray:
-    """Clip negative predictions to 0, then rescale each week to 100.
-    If a whole week clips to 0 (never seen in practice), fall back to equal shares."""
-    p = pd.Series(np.clip(np.asarray(raw, float), 0.0, None), index=df.index)
-    g = p.groupby([df.season, df.week])
-    total = g.transform("sum")
-    n = g.transform("size")
-    return np.where(total > 0, p / total.where(total > 0, 1.0) * 100.0, 100.0 / n)
+def raw_features(df: pd.DataFrame) -> pd.DataFrame:
+    """The raw columns of the team-week table, untransformed (Stage 2b
+    measures transformations against this)."""
+    return pd.DataFrame({
+        "team_ml": df["team_closing_moneyline"],
+        "opp_ml": df["opponent_closing_moneyline"],
+        "is_home": (df["side"] == "home").astype(float),
+    }, index=df.index)
 
 
 class BaselineOLS:
-    """Ordinary least squares. Defaults: the raw closing moneylines, untransformed target.
+    """Ordinary least squares: share ~ intercept + team_ml + opp_ml + is_home.
+    Fit on training rows with no null feature; predictions are clipped at 0
+    and rescaled so each week sums to 100."""
 
-    log_offset=c fits OLS to log(share + c) and maps predictions back with exp(.) - c
-    before the shared clip-and-rescale step."""
+    name = "OLS on raw moneylines + home flag"
 
-    def __init__(self, features=None, target="normalized_pick_pct", log_offset: float | None = None):
-        self.features = list(features or BASELINE_FEATURES)
-        self.target = target
-        self.log_offset = log_offset
-        self.model = LinearRegression()
+    def __init__(self, features=raw_features):
+        self.features = features
+        self.coef_: np.ndarray | None = None
+        self.columns_: list[str] = []
+        self.n_fit_rows_ = 0
+        self.n_dropped_null_ = 0
 
-    def fit(self, df: pd.DataFrame):
-        y = df[self.target].to_numpy(float)
-        if self.log_offset is not None:
-            y = np.log(y + self.log_offset)
-        self.model.fit(df[self.features].to_numpy(float), y)
+    def fit(self, df: pd.DataFrame, target: str = TARGET) -> "BaselineOLS":
+        X = self.features(df)
+        ok = X.notna().all(axis=1) & df[target].notna()
+        self.n_fit_rows_, self.n_dropped_null_ = int(ok.sum()), int((~ok).sum())
+        self.columns_ = list(X.columns)
+        A = np.column_stack([np.ones(ok.sum()), X[ok].to_numpy(float)])
+        self.coef_, *_ = np.linalg.lstsq(A, df.loc[ok, target].to_numpy(float), rcond=None)
         return self
 
-    def predict(self, df: pd.DataFrame) -> np.ndarray:
-        raw = self.model.predict(df[self.features].to_numpy(float))
-        if self.log_offset is not None:
-            raw = np.exp(raw) - self.log_offset
-        return to_weekly_shares(df, raw)
+    def predict_raw(self, df: pd.DataFrame) -> pd.Series:
+        X = self.features(df)
+        A = np.column_stack([np.ones(len(X)), X.to_numpy(float)])
+        return pd.Series(A @ self.coef_, index=df.index)
 
-    def describe(self) -> dict:
-        return {"intercept": float(self.model.intercept_), "log_offset": self.log_offset,
-                "coef": dict(zip(self.features, map(float, self.model.coef_)))}
+    def predict(self, df: pd.DataFrame) -> pd.Series:
+        tmp = df[["season", "week"]].copy()
+        tmp["raw"] = self.predict_raw(df)
+        return normalize_week(tmp, "raw")
 
-
-def _week_codes(df: pd.DataFrame) -> tuple[np.ndarray, int]:
-    codes = df.groupby(["season", "week"], sort=False).ngroup().to_numpy()
-    return codes, int(codes.max()) + 1
+    def coefficients(self) -> pd.Series:
+        return pd.Series(self.coef_, index=["intercept"] + self.columns_)
 
 
-def _softmax_by_week(eta: np.ndarray, codes: np.ndarray, n: int) -> np.ndarray:
-    mx = np.full(n, -np.inf)
-    np.maximum.at(mx, codes, eta)
-    e = np.exp(eta - mx[codes])
-    return e / np.bincount(codes, e, n)[codes]
+# Target transformations: (forward, inverse). Predictions are inverted, clipped
+# at 0 and rescaled to 100 per week, as for every model.
+TARGET_TRANSFORMS = {
+    "none": (lambda y: y, lambda z: z),
+    "log1p": (np.log1p, np.expm1),
+    "log_eps0.1": (lambda y: np.log(y + 0.1), lambda z: np.exp(z) - 0.1),
+}
 
 
-class SoftmaxShare:
-    """share_i = 100 * exp(x_i . b + offset_i) / sum over the week's teams of the same.
+class LinearModel:
+    """OLS on chosen columns of features.add_transformed(), with an optional
+    target transformation. LinearModel(FEATURE_SETS['raw'], 'none') is exactly
+    the Stage 1 baseline."""
 
-    Predictions sum to exactly 100 each week, so no clip/rescale is needed. Features that
-    are constant within a week cancel out and get no weight. No intercept (it cancels).
+    def __init__(self, columns: list[str], target_transform: str = "none"):
+        self.columns = list(columns)
+        self.target_transform = target_transform
+        self.coef_ = None
+        self.n_fit_rows_ = 0
 
-    loss="ce":  fractional multinomial logit; maximizes sum_i share_i * log(p_i).
-    loss="mse": minimizes squared error in percentage points, the scale RMSE is scored on.
-    offset_col: column added to the linear predictor with a fixed coefficient of 1.
-    weight_col: per-row weight (e.g. recency); each row's loss term is multiplied by it.
-    ridge:      small L2 penalty on standardized coefficients, for numerical stability.
-    """
+    @property
+    def name(self) -> str:
+        return f"OLS[{', '.join(self.columns)}] target={self.target_transform}"
 
-    def __init__(self, features, loss="ce", offset_col=None, weight_col=None,
-                 ridge=1e-4, target="normalized_pick_pct"):
-        self.features, self.loss, self.offset_col = list(features), loss, offset_col
-        self.weight_col, self.ridge, self.target = weight_col, ridge, target
+    def fit(self, df: pd.DataFrame, target: str = TARGET) -> "LinearModel":
+        fwd, _ = TARGET_TRANSFORMS[self.target_transform]
+        X = df[self.columns].astype(float)
+        ok = X.notna().all(axis=1) & df[target].notna()
+        self.n_fit_rows_ = int(ok.sum())
+        A = np.column_stack([np.ones(ok.sum()), X[ok].to_numpy()])
+        self.coef_, *_ = np.linalg.lstsq(A, fwd(df.loc[ok, target].to_numpy(float)), rcond=None)
+        return self
+
+    def predict(self, df: pd.DataFrame) -> pd.Series:
+        _, inv = TARGET_TRANSFORMS[self.target_transform]
+        A = np.column_stack([np.ones(len(df)), df[self.columns].to_numpy(float)])
+        tmp = df[["season", "week"]].copy()
+        tmp["raw"] = inv(A @ self.coef_)
+        return normalize_week(tmp, "raw")
+
+    def coefficients(self) -> pd.Series:
+        return pd.Series(self.coef_, index=["intercept"] + self.columns)
+
+
+# ====================================================================== Stage 3
+# All Stage 3 models predict a continuous share for every team-week and return
+# shares that sum to 100 per week. None is a classifier.
+
+from scipy.optimize import minimize
+
+LOG_EPS = 0.1
+
+
+def recency_weights(season: pd.Series, half_life: float | None, last: int | None = None) -> np.ndarray:
+    """Weight 1 for the latest season in the data being fitted (2022 for the
+    tuning fit; s-1 in the season-by-season check), halving every `half_life` seasons."""
+    if not half_life:
+        return np.ones(len(season))
+    s = season.to_numpy(float)
+    return 0.5 ** (((s.max() if last is None else last) - s) / half_life)
+
+
+class _Scaler:
+    def fit(self, X: np.ndarray):
+        self.mu, self.sd = X.mean(0), X.std(0)
+        self.sd[self.sd == 0] = 1.0
+        return self
+
+    def __call__(self, X: np.ndarray) -> np.ndarray:
+        return (X - self.mu) / self.sd
+
+
+class RidgeLogModel:
+    """Linear model on log(y + 0.1) with optional L2 penalty (on standardized
+    features, intercept unpenalized) and recency weights. alpha=0, half_life=None
+    reproduces LinearModel(cols, 'log_eps0.1') exactly."""
+
+    def __init__(self, columns, alpha: float = 0.0, half_life: float | None = None):
+        self.columns, self.alpha, self.half_life = list(columns), alpha, half_life
+
+    @property
+    def name(self):
+        return f"RidgeLog(alpha={self.alpha}, half_life={self.half_life})"
+
+    def fit(self, df, target=TARGET):
+        X = df[self.columns].to_numpy(float)
+        self.sc = _Scaler().fit(X)
+        A = np.column_stack([np.ones(len(X)), self.sc(X)])
+        y = np.log(df[target].to_numpy(float) + LOG_EPS)
+        w = recency_weights(df["season"], self.half_life)
+        P = self.alpha * np.eye(A.shape[1])
+        P[0, 0] = 0.0
+        self.coef_ = np.linalg.solve(A.T @ (A * w[:, None]) + P, A.T @ (w * y))
+        return self
+
+    def predict(self, df):
+        A = np.column_stack([np.ones(len(df)), self.sc(df[self.columns].to_numpy(float))])
+        tmp = df[["season", "week"]].copy()
+        tmp["raw"] = np.exp(A @ self.coef_) - LOG_EPS
+        return normalize_week(tmp, "raw")
+
+
+class SoftmaxShareModel:
+    """Share regression with the weekly constraint built in:
+        score_i = (x_i . b) * tau_w,   tau_w = exp(g * t_w)   (temperature, optional)
+        share_i = 100 * exp(score_i) / sum over the same week of exp(score_j)
+    t_w is a standardized week-level feature (e.g. week_top_prob): g > 0 makes picks
+    more concentrated in weeks where t_w is high. Without a temperature, tau_w = 1.
+    Fitted by minimizing either the squared error of the shares (loss='se', what RMSE
+    scores) or the cross-entropy between actual and predicted share distributions
+    (loss='ce'), with an L2 penalty alpha on standardized coefficients (b and g) and
+    optional recency weights. Targets and output are continuous shares: regression."""
+
+    def __init__(self, columns, loss: str = "se", alpha: float = 0.0, half_life: float | None = None,
+                 temperature: str | None = None):
+        self.columns, self.loss, self.alpha, self.half_life = list(columns), loss, alpha, half_life
+        self.temperature = temperature
+
+    @property
+    def name(self):
+        return (f"Softmax(loss={self.loss}, alpha={self.alpha}, half_life={self.half_life}, "
+                f"temperature={self.temperature})")
+
+    @staticmethod
+    def _week_ids(df):
+        return df.groupby(["season", "week"], sort=False).ngroup().to_numpy()
+
+    @staticmethod
+    def _shares(Z, wid, nweeks):
+        Z = Z - np.bincount(wid, weights=Z, minlength=nweeks)[wid] / np.bincount(wid, minlength=nweeks)[wid]
+        e = np.exp(Z)
+        return 100 * e / np.bincount(wid, weights=e, minlength=nweeks)[wid]
 
     def _design(self, df):
-        X = (df[self.features].to_numpy(float) - self.mu) / self.sd
-        off = df[self.offset_col].to_numpy(float) if self.offset_col else np.zeros(len(df))
-        return X, off
+        Xs = self.sc(df[self.columns].to_numpy(float))
+        t = ((df[self.temperature].to_numpy(float) - self.t_mu) / self.t_sd) if self.temperature else np.zeros(len(df))
+        return Xs, t
 
-    def fit(self, df: pd.DataFrame, init=None):
-        from scipy.optimize import minimize
-        raw = df[self.features].to_numpy(float)
-        self.mu, self.sd = raw.mean(0), raw.std(0)
-        self.sd[self.sd == 0] = 1.0
-        X, off = self._design(df)
-        codes, n = _week_codes(df)
-        Y = df[self.target].to_numpy(float)
-        w = df[self.weight_col].to_numpy(float) if self.weight_col else np.ones(len(df))
-        w = w / w.mean()
-        lam = self.ridge * len(df)
+    def _loss_grad(self, theta, Xs, t, y, wid, nw, w):
+        """Objective and analytic gradient; theta = [b, g]."""
+        b, g = theta[:-1], theta[-1]
+        lin = Xs @ b
+        tau = np.exp(g * t)
+        s = self._shares(lin * tau, wid, nw)
+        if self.loss == "se":
+            r = s - y
+            loss = (w * r ** 2).sum() / len(y)
+            inner = np.bincount(wid, weights=w * r * s, minlength=nw)[wid] / 100
+            gz = 2 * s * (w * r - inner) / len(y)
+        else:  # cross-entropy; weights are constant within a week (they depend on season only)
+            loss = -(w * (y / 100) * np.log(s / 100 + 1e-12)).sum() / nw
+            gz = w * (s - y) / 100 / nw
+        grad_b = Xs.T @ (gz * tau)
+        grad_g = (gz * lin * tau * t).sum()
+        pen = self.alpha * (theta @ theta)
+        return loss + pen, np.append(grad_b, grad_g) + 2 * self.alpha * theta
 
-        def f(b):
-            p = _softmax_by_week(X @ b + off, codes, n)
-            if self.loss == "ce":
-                y = Y / 100.0
-                val = -np.sum(w * y * np.log(np.clip(p, 1e-300, None)))
-                # weights are constant within a week (season-level), so d/d eta_i = w_i (p_i * sum_y - y_i)
-                g_eta = w * (p * np.bincount(codes, y, n)[codes] - y)
-            else:
-                r = 100.0 * p - Y
-                val = np.sum(w * r ** 2)
-                wr = w * r
-                g_eta = 200.0 * p * (wr - np.bincount(codes, wr * p, n)[codes])
-            return val + lam * b @ b, X.T @ g_eta + 2 * lam * b
-
-        b0 = np.zeros(X.shape[1]) if init is None else np.asarray(init, float)
-        res = minimize(f, b0, jac=True, method="L-BFGS-B", options={"maxiter": 2000})
-        self.coef_, self.converged = res.x, bool(res.success)
+    def fit(self, df, target=TARGET):
+        self.sc = _Scaler().fit(df[self.columns].to_numpy(float))
+        if self.temperature:
+            tv = df[self.temperature].to_numpy(float)
+            self.t_mu, self.t_sd = tv.mean(), tv.std() or 1.0
+        Xs, t = self._design(df)
+        y = df[target].to_numpy(float)
+        wid = self._week_ids(df)
+        nw = wid.max() + 1
+        w = recency_weights(df["season"], self.half_life)
+        bounds = [(None, None)] * Xs.shape[1] + [(None, None) if self.temperature else (0.0, 0.0)]
+        res = minimize(self._loss_grad, np.zeros(Xs.shape[1] + 1), args=(Xs, t, y, wid, nw, w), jac=True,
+                       method="L-BFGS-B", bounds=bounds, options={"maxiter": 3000, "gtol": 1e-9})
+        self.theta_, self.opt_ = res.x, res
+        self.coef_, self.g_ = res.x[:-1], res.x[-1]
         return self
 
-    def predict(self, df: pd.DataFrame) -> np.ndarray:
-        X, off = self._design(df)
-        codes, n = _week_codes(df)
-        return 100.0 * _softmax_by_week(X @ self.coef_ + off, codes, n)
+    def predict(self, df):
+        Xs, t = self._design(df)
+        wid = self._week_ids(df)
+        s = self._shares((Xs @ self.coef_) * np.exp(self.g_ * t), wid, wid.max() + 1)
+        return pd.Series(s, index=df.index)
 
-    def describe(self) -> dict:
-        return {"loss": self.loss, "offset": self.offset_col, "weight": self.weight_col,
-                "converged": self.converged,
-                "coef_standardized": dict(zip(self.features, map(float, self.coef_))),
-                "coef_raw_units": dict(zip(self.features, map(float, self.coef_ / self.sd)))}
+    def coefficients(self):
+        c = pd.Series(self.coef_, index=self.columns)
+        if self.temperature:
+            c[f"temperature: {self.temperature}"] = self.g_
+        return c
 
 
-class GBMShare:
-    """Histogram gradient boosting on the share with a Poisson loss (log link, suited to
-    non-negative skewed targets), then the shared clip-and-rescale step."""
+class TreeLogModel:
+    """Tree ensemble (sklearn) on log(y + 0.1); predictions inverted, clipped,
+    rescaled to 100 per week."""
 
-    def __init__(self, features, max_leaf_nodes=15, max_iter=300, learning_rate=0.05,
-                 weight_col=None, target="normalized_pick_pct", seed=0):
-        from sklearn.ensemble import HistGradientBoostingRegressor
-        self.features, self.target, self.weight_col = list(features), target, weight_col
-        self.params = dict(max_leaf_nodes=max_leaf_nodes, max_iter=max_iter, learning_rate=learning_rate)
-        self.model = HistGradientBoostingRegressor(loss="poisson", random_state=seed,
-                                                   min_samples_leaf=40, **self.params)
+    def __init__(self, columns, kind: str = "hgb", half_life: float | None = None, **params):
+        self.columns, self.kind, self.half_life, self.params = list(columns), kind, half_life, params
 
-    def fit(self, df: pd.DataFrame):
-        sw = df[self.weight_col].to_numpy(float) if self.weight_col else None
-        self.model.fit(df[self.features].to_numpy(float), df[self.target].to_numpy(float), sample_weight=sw)
+    @property
+    def name(self):
+        return f"{self.kind}({self.params}, half_life={self.half_life})"
+
+    def fit(self, df, target=TARGET):
+        from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+        cls = HistGradientBoostingRegressor if self.kind == "hgb" else RandomForestRegressor
+        self.m = cls(random_state=0, **self.params)
+        self.m.fit(df[self.columns].to_numpy(float), np.log(df[target].to_numpy(float) + LOG_EPS),
+                   sample_weight=recency_weights(df["season"], self.half_life))
         return self
 
-    def predict(self, df: pd.DataFrame) -> np.ndarray:
-        return to_weekly_shares(df, self.model.predict(df[self.features].to_numpy(float)))
-
-    def describe(self) -> dict:
-        return {"model": "HistGradientBoostingRegressor(poisson)", **self.params}
+    def predict(self, df):
+        tmp = df[["season", "week"]].copy()
+        tmp["raw"] = np.exp(self.m.predict(df[self.columns].to_numpy(float))) - LOG_EPS
+        return normalize_week(tmp, "raw")

@@ -1,4 +1,0 @@
-id,change,eval_rows,metric,baseline,new,diff,ci95_low,ci95_high,kept
-S1-01,"Reconcile team codes (LAR->LA, WSH->WAS) before joining; baseline = naive exact-code join","tune 2023 (cleaned), 544 rows",rmse,6.345055683172769,6.314460018984597,-0.030595664188171945,-0.05875864830240192,-0.0016315809441022557,Yes (required)
-S1-01,"Reconcile team codes (LAR->LA, WSH->WAS) before joining; baseline = naive exact-code join","tune 2023 (cleaned), 544 rows",top3_rmse,18.276697843974155,18.102020564308802,-0.17467727966535307,-0.24175229459533787,-0.10783880284394068,Yes (required)
-S1-01,"Reconcile team codes (LAR->LA, WSH->WAS) before joining; baseline = naive exact-code join","tune 2023 (cleaned), 544 rows",mae,3.275205779259381,3.238026040540275,-0.03717973871910596,-0.056910292758132794,-0.019499066625952566,Yes (required)

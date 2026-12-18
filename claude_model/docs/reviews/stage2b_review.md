@@ -1,136 +1,66 @@
-# Stage 2b review: transformations
+# Stage 2b review: transformation
 
-Generated tables (rerun with `python src/stage2b_transform.py`):
+Code: `src/features.py` (`implied_prob`, `add_transformed`, `FEATURE_SETS`, `feature_profile`), `src/models.py` (`LinearModel`, `TARGET_TRANSFORMS`), `src/pipeline.py` (`run_stage2b`).
+Outputs: `results/tables/stage2b_*`, `results/figures/stage2b/transformations_before_after.png`, `results/predictions/stage2b_tuning2023.csv`, results-log rows `S2b-01`..`S2b-08`.
+Data: the hash-checked `train_2010_2022` (6,654 rows) and `tune_2023` (544 rows). The test splits weren't read.
 
-| File | What |
-|---|---|
-| `results/tables/stage2b_transformation.md` | Every logged comparison (S2b-01 to S2b-18) with 95% intervals |
-| `results/tables/stage2b_pair_grid.md` | All 40 feature × target combinations (baseline included), sorted by 2023 RMSE |
-| `results/tables/stage2b_pair_holdouts.md` | Diagnostic: the top pairs on nine earlier seasons (not used to decide) |
-| `results/decisions/stage2b.json` | What was chosen and why |
+**Baseline for every row:** OLS on `team_ml`, `opp_ml`, `is_home` with the untransformed target, trained 2010–2022. Predictions are clipped at 0 and rescaled to 100 per week. Tuning 2023 RMSE 6.3218, top-3 18.1262, MAE 3.2389.
 
-Baseline: BaselineOLS on raw closing moneylines, trained on 2019–2022 (everything kept
-through Stage 2a). Evaluation rows: the fixed 2023 tuning split. Differences are new
-minus baseline, in pp; negative is better. Transformations use only that week's closing
-lines, so there's no leakage.
+## Proposed transformations and reasoning
+| ID | Transformation | Why propose it | Alternative considered |
+|---|---|---|---|
+| T1 | moneyline → implied probability (with vig): −ML/(−ML+100) or 100/(ML+100) | American odds are discontinuous (nothing between −100 and +100) and unbounded (−5000); a probability is on one scale for every game | keep odds and rely on the model |
+| T2 | de-vig: p = ip_team / (ip_team + ip_opp) | the two implied probabilities sum to about 1.025 (the margin) and are nearly collinear; one fair probability removes both problems | Shin or power de-vig (not measured) |
+| T3 | logit(p) of the de-vigged probability | spreads the tails, so differences between 85% and 95% favourites count more | probit |
+| T4 | within-week normalization: rank of the team's moneyline in its week and its within-week z-score | an entrant picks among *this week's* options, so standing relative to the week's other teams should matter beyond the absolute line | dividing by the week max |
+| T5 | winsorize moneylines at ±1000 (65 training rows) | 80 raw moneylines have \|z\| > 3; OLS is sensitive to extreme inputs | drop those rows (rejected: they're real games) |
+| T6 | log1p target | the target is right-skewed (skew 3.95, 28% zeros); a log makes errors multiplicative | square root |
+| T7 | log(y + 0.1) target | as T6, but 0.1 is Yahoo's reporting resolution, so small shares aren't compressed into the +1 | other ε |
 
-## 1. Round 1: each transformation alone (rule fixed before running)
-
-| ID | Transformation | RMSE | Δ RMSE | Δ Top-3 | Δ MAE |
-|---|---|---|---|---|---|
-| — | Baseline (raw moneylines, share target) | 6.281 | | | |
-| S2b-01–03 | Winsorize moneylines at ±500 / ±1000 / ±1500 | 6.606 / 6.470 / 6.331 | +0.325 / +0.189 / +0.050 | +1.31 / +0.33 / +0.05 | +0.22 / +0.07 / +0.02 |
-| S2b-04 | Implied probabilities (margin left in) | 7.412 | +1.131 | +4.16 | +1.03 |
-| S2b-05 | No-vig win probability | 6.538 | +0.257 | +1.28 | +0.22 |
-| S2b-06 | Log-odds of win probability | 6.468 | +0.187 | +1.10 | +0.20 |
-| S2b-07 | Win probability minus the week's highest | 6.546 | +0.265 | +1.32 | +0.23 |
-| S2b-08 | Rank of win probability within the week | 6.671 | +0.390 | +1.58 | +0.25 |
-| S2b-09 | Win probability standardized within the week | 6.446 | +0.165 | +0.91 | +0.16 |
-| S2b-10–12 | Target log(share + 0.1 / 0.5 / 1) | 7.996 / 7.187 / 6.893 | +1.715 / +0.906 / +0.612 | +3.63 / +2.02 / +1.46 | +0.01 / −0.02 / −0.04 |
-
-**Every transformation alone is worse.** Why: pick share rises *steeply* with win
-probability (train 2019–2022):
-
-| Win probability | ≤50% | 50–60% | 60–70% | 70–75% | 75–80% | 80–85% | 85–90% | >90% |
-|---|---|---|---|---|---|---|---|---|
-| Mean share | 0.1% | 1.0% | 3.4% | 7.7% | 13.9% | 19.6% | 24.1% | 28.2% |
-| Mean moneyline | +227 | −132 | −201 | −297 | −400 | −575 | −938 | −1670 |
-
-Raw moneylines also rise steeply as win probability climbs, so a straight line on them
-happens to roughly track the share curve. Feature transformations straighten the feature,
-so a straight line can no longer follow the curve. A log target alone has the opposite
-mismatch: log(share) is close to linear in probability, but raw moneylines are not.
-
-**Under the round 1 rule, nothing would be kept.** That rule ("combine the best of each
-group only if each beats the baseline") assumed transformations act independently. They don't.
-
-## 2. Round 2: feature × target pairs (rule added after round 1, declared before running)
-
-I added this round after seeing round 1, so you should know the rule changed.
-
-**Rule:** score all 27 combinations of 9 feature transformations × 3 log targets, and keep
-the lowest 2023 RMSE if it beats the baseline.
-
-**Risk:** picking the best of 27 on 18 weeks favours whatever fit 2023 by chance. So I
-checked the top pairs on nine earlier seasons.
-
-**Top of the grid** (full grid in `stage2b_pair_grid.md`):
-
-| Features | Target | RMSE | Δ RMSE [95%] | Top-3 RMSE | Δ Top-3 [95%] | MAE | Δ MAE [95%] |
+## Each transformation measured separately against the baseline (tuning 2023, 544 rows)
+| Step | Transformation | Baseline RMSE | New RMSE | Diff | New top-3 RMSE (diff) | New MAE (diff) | Kept |
 |---|---|---|---|---|---|---|---|
-| **Win prob standardized within week** | **log(share + 0.1)** | **5.276** | **−1.005 [−1.86, −0.24]** | **14.266** | **−3.47 [−5.98, −1.20]** | **2.426** | **−0.74 [−1.08, −0.43]** |
-| No-vig win probability | log(share + 0.1) | 5.494 | −0.787 | 15.083 | −2.66 | 2.597 | −0.57 |
-| Win prob minus week max | log(share + 0.1) | 5.542 | −0.739 | 15.356 | −2.38 | 2.651 | −0.51 |
-| Moneylines winsorized ±500 | log(share + 0.1) | 5.543 | −0.738 | 15.197 | −2.54 | 2.637 | −0.53 |
-| Win prob standardized within week | log(share + 0.5) | 5.556 | −0.725 | 15.689 | −2.05 | 2.777 | −0.39 |
-| Implied probabilities | log(share + 0.1) | 5.650 | −0.631 | 15.756 | −1.99 | 2.740 | −0.43 |
+| S2b-01 | T1 implied probability | 6.3218 | 7.2850 | +0.9632 | 21.5336 (+3.4074) | 4.0789 (+0.8400) | N |
+| S2b-02 | T2 de-vigged probability | 6.3218 | 6.5324 | +0.2106 | 18.9926 (+0.8665) | 3.3715 (+0.1325) | in final stack |
+| S2b-03 | T3 logit of de-vigged probability | 6.3218 | 6.4614 | +0.1396 | 18.8164 (+0.6903) | 3.3521 (+0.1132) | N |
+| S2b-04 | T4 within-week rank + z of moneyline | 6.3218 | **6.1980** | **−0.1238** | 17.5033 (−0.6229) | 3.1822 (−0.0567) | in final stack |
+| S2b-05 | T5 winsorize at ±1000 | 6.3218 | 6.4981 | +0.1763 | 18.2341 (+0.1080) | 3.2584 (+0.0194) | N |
+| S2b-06 | T6 log1p target | 6.3218 | 6.6772 | +0.3554 | 18.8534 (+0.7272) | 3.1177 (−0.1212) | N |
+| S2b-07 | T7 log(y + 0.1) target | 6.3218 | 7.7105 | +1.3887 | 20.7620 (+2.6358) | 3.1656 (−0.0733) | in final stack |
+| S2b-08 | best combination: T2 + T4 (on p: rank, gap to week max, z of logit) + T7 | 6.3218 | **5.7182** | **−0.6037** | 15.4842 (−2.6419) | 2.5998 (−0.6392) | Y (final 2b) |
 
-**Kept (S2b-13):** win probability standardized within the week, with target
-log(share + 0.1). RMSE improves by 1.005 pp, top-3 RMSE by 3.47, and MAE by 0.74. All three
-intervals exclude 0. Against the best round 1 single (S2b-14), it's −1.055.
+The combination is chosen from the full grid (8 feature sets × 3 target transforms, all scored on the same rows): `stage2b_grid_tuning2023.csv`. Every week sums to 100 in all 24 models.
 
-**Earlier-season check** (`stage2b_pair_holdouts.md`). Each season is predicted from the
-four seasons before it:
+## Why each one helped or hurt
+- **T1 (+0.96):** a linear model in a bounded probability can't reach the 30–70% shares of the top favourites, and the two probabilities are nearly collinear. Raw odds go further, probably because their very negative values for big favourites stretch the prediction upward. The baseline's max 2023 prediction is 31.3% against 57.6% actual; this explanation isn't tested directly.
+- **T2 (+0.21):** better than T1 (one feature, no collinearity), but still linear in a bounded input, so still too flat at the top.
+- **T3 (+0.14):** the logit stretches the tails, which helps a linear target a little more than p does. That reverses once the target is logged (6.0121 vs 5.7747 for p), so T3 isn't in the final combination.
+- **T4 (−0.12):** the only transformation that helps on its own. The rank captures "the week's top option" whatever its absolute line, which matches how entrants choose. Top-3 RMSE improves most (−0.62).
+- **T5 (+0.18):** capping flattens exactly the rows that matter most. The heaviest favourites are among the most-picked teams, so their extreme lines are signal, not noise. (The \|z\| > 3 count rises from 80 to 103 after capping only because the standard deviation shrinks.)
+- **T6 / T7 (+0.36 / +1.39):** with raw odds as inputs, exponentiating a line through −5000 explodes for the heaviest favourite. The T7 model predicts up to 99.5% for one 2023 team and above 60% in 2 weeks. MAE still improves slightly, because the log fits the many near-zero shares better.
+- **Combination (−0.60):** with a bounded input (T2), log(share) is close to linear in p (figure, panel 3). The exponential back-transform then produces the steep rise for top picks without blowing up. Within-week features (T4) add the "best option this week" effect. The pieces only work together.
 
-| | Kept pair | No-vig + log 0.1 | Winsor 500 + log 0.1 | Implied + log 0.1 | Baseline |
-|---|---|---|---|---|---|
-| Mean RMSE, 2014–2022 | **5.664** | 5.734 | 5.721 | 5.667 | 6.549 |
-| Seasons best (of 9) | 4 | 0 | 1 | 4 | 0 |
+## Before and after on the training rows
+| Feature | Range | Skew | \|z\| > 3 | Pearson with target | Spearman | Pearson with log1p target |
+|---|---|---|---|---|---|---|
+| team_ml (raw) | −5000 to 2173 | −1.49 | 80 | −0.550 | −0.860 | −0.713 |
+| team_ml_w (T5) | −1000 to 1000 | −0.25 | 103 | −0.554 | −0.860 | −0.738 |
+| ml_week_z (T4) | −4.70 to 2.78 | −0.30 | 34 | −0.571 | −0.837 | −0.754 |
+| team_ip (T1) | 0.044 to 0.980 | 0.01 | 0 | 0.530 | 0.860 | 0.750 |
+| win_prob (T2) | 0.043 to 0.957 | 0.00 | 0 | 0.530 | 0.860 | 0.749 |
+| win_logit (T3) | −3.10 to 3.10 | 0.00 | 6 | 0.542 | 0.860 | 0.749 |
 
-- **The gain is robust.** Every top pair beats the baseline in all nine earlier seasons,
-  by about 0.8–0.9 pp on average. That is close to the 1.0 pp seen on 2023.
-- **The choice of *which* pair is not robust.** On earlier seasons the kept pair and
-  "implied probabilities + log 0.1" are tied (5.664 vs 5.667). The kept pair's 2023 margin
-  over the runner-up (0.22 pp) is partly 2023 luck. Expect its test gain to be nearer
-  0.9 than 1.0.
+- **Nulls:** 0 for every feature.
+- **Target skew:** 3.95 untransformed, 1.60 under log1p, 0.86 under log(y + 0.1).
+- **Overround:** median 1.025. One game is below 1 (`2020_01_LV_CAR`), kept.
+- **Rank order is preserved:** Spearman stays at about 0.86 for every monotone transformation. The gains come from making the relationship linear for OLS.
 
-## 3. Round 3: training-window re-test (promised in Stage 2a)
+## Caveats
+- **Choosing on 2023:** the final combination was picked from 24 options scored on 2023 alone. log(y+0.1) and log1p are effectively tied on RMSE (5.7182 vs 5.7197); top-3 RMSE and MAE decide.
+- **Collinear within-week features:** p, rank, gap and z overlap. Stage 2c tests which subset to keep.
+- **Timing assumption:** within-week features treat every closing line of the week as known before the week starts, the same assumption as the given columns.
 
-| Train from | 2010 | 2013 | 2016 | **2019** | 2021 |
-|---|---|---|---|---|---|
-| 2023 RMSE | 5.2769 | 5.2769 | 5.2768 | **5.2758** | 5.2765 |
-
-**After the transformation, the window no longer matters.** All five starts are within
-0.0012 pp. This supports the Stage 2a explanation: the old window effect came from extreme
-raw moneylines pulling the straight-line fit, and the transformation removes that pull.
-By the rule, 2019 stays (S2b-15–18 are all "No").
-
-**Your call:** 2010–2022 scores the same and has three times the rows. For the more flexible
-models in Stage 3 it would be the safer default. I'd switch back to 2010–2022 if you agree.
-That's a judgement call, not something the 2023 score can decide.
-
-## 4. What the kept model is, and what's still wrong
-
-The fitted model is `share ≈ exp(−0.563 + 1.521 × z) − 0.1`, then rescaled to 100 per week.
-Here `z` is the team's win probability standardized within its week. Because each week is
-rescaled, the intercept mostly cancels. In effect this is a one-parameter softmax over the
-week's standardized win probabilities.
-
-Remaining error on 2023:
-- Top-3 rows still carry **72.6%** of squared error (down from 81.6%).
-- On those rows the model is too low by **9.7 pp** on average (was 14.6). Other rows are
-  1.1 pp too high.
-- The highest predicted share per week now ranges 13–47% (was 9–31%). The actual range is
-  20–58%.
-- Weeks 7 and 8 are the worst misses: actual 57.6% / 36.4%, predicted 24.0% / 13.1%.
-  Those are likely weeks where the obvious favourites had already been used by many
-  entrants, which pushed picks onto a team that was still available.
-
-## 5. Things you can check yourself
-
-1. The binned share-vs-win-probability table above. Its curvature is the whole story of
-   round 1.
-2. `stage2b_pair_grid.md`: the log(share + 0.1) rows dominate the top. Smaller offsets help
-   consistently.
-3. `stage2b_pair_holdouts.md`: check that every pair beats the baseline in every season.
-4. `results/predictions/S2b-13.csv`: per-row predictions for the kept model.
-
-## 6. Can the Stage 2b score be improved further?
-
-| Option | Why | Where |
-|---|---|---|
-| Try smaller offsets (0.01, 0.02, 0.05) | 0.1 is at the edge of the grid and smaller has kept helping. Caution: 29% of shares are exactly 0.0 (Yahoo rounds to 0.1), so very small offsets make the model chase rounding noise. | 2b, now, if you want |
-| Fit on the share scale directly (softmax with a fitted temperature, minimizing squared error in pp) | OLS on log(share) estimates the *median* share, which runs low for large shares. Fitting directly on the scale being scored targets the top-3 under-prediction. | Stage 3 (model change) |
-| Team availability: how much of each team was already picked in earlier weeks of the season | Explains misses like Weeks 7–8. Built from earlier weeks' shares only. | 2c (new feature) |
-| Combine `z` with another feature (win probability, week max, rank) | Two-feature log model; whether it helps is a feature-set question. | 2c |
-| Window back to 2010–2022 | Same score, three times the data. | Your call (section 3) |
+## What could improve this stage's score
+- Shin or power de-vigging.
+- Week-level features, e.g. how many strong favourites compete for picks (Stage 2c).
+- A nonlinear model in Stage 3: top-3 RMSE (15.5) is still nearly 3× the overall RMSE (5.7).

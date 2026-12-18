@@ -1,113 +1,80 @@
 # Stage 3 review: modeling
 
-Generated tables (rerun with `python src/stage3_modeling.py`, about 15 seconds):
+Code: `src/models.py` (`SoftmaxShareModel` with optional temperature, `RidgeLogModel`, `TreeLogModel`, `recency_weights`), `src/evaluate.py` (`bootstrap_diff_ci`), `src/features.py` (`add_weekday_interactions`), `src/pipeline.py` (`run_stage3`, `SOFTMAX_GRID`).
+Outputs: `results/tables/stage3_*`, `results/figures/stage3/modeling.png`, `results/predictions/stage3_tuning2023.csv`, `results/final_model.json`, results-log rows `S3-01`..`S3-09`, decisions `D3-01`..`D3-09`.
+Data: hash-checked `train_2010_2022` (fit) and `tune_2023` (every choice). The test splits weren't read.
 
-| File | What |
-|---|---|
-| `results/tables/stage3_modeling.md` | Every logged comparison (S3-00 to S3-14) with 95% intervals |
-| `results/tables/stage3_kept_holdouts.md` | Diagnostic: each kept model on 2013–2022 (not used to decide) |
-| `results/decisions/stage3.json` | Final model spec and 2023 scores |
+## How every comparison is reported
+- **Baseline:** the Stage 2c final, OLS on log(y + 0.1) with `win_prob, week_rank, win_logit_week_z, prior_share, prior_max_share, week_num`. It's refit in `run_stage3`, which asserts it reproduces **4.9140 / 13.4206 / 2.2890** (RMSE / top-3 RMSE / MAE).
+- **Rows:** the same 544 rows and 18 weeks of 2023 for every comparison; diff = new − baseline.
+- **95% CI:** a week-level bootstrap, resampling the 18 weeks with replacement 2,000 times (seed 0) and recomputing each diff. Whole weeks are resampled, so the sum-to-100 dependence within a week is kept.
+- **Configs tried:** the number of settings scored on 2023 before picking the best.
+- **Training time:** the chosen config's fit time on 2010–2022. Grid time is the sum over all configs tried. Times are from a local run and vary slightly between runs.
 
-Baseline: the end of Stage 2, OLS on log(share + 0.1) with `wp_week_z + avail_log +
-week_frac + cum_share`, trained on 2010–2022. Evaluation rows: the fixed 2023 tuning split.
-Each change is compared with the best model so far and kept if it lowers 2023 RMSE. The
-order and the rule were fixed in the script header before running.
+## Models (user decision: prioritize the sum-to-100 structure)
+- **Model 1, implemented:** the linear softmax share model. Each team's share is 100 × exp(score) ÷ the week's sum of exp(score), with score = x·b, optionally multiplied by a week temperature exp(g · week_top_prob_std). Every week sums to 100 by construction. Analytic gradients agree with finite differences (relative error 6e-7 for squared error, 3e-8 for cross-entropy, with the temperature on).
+- **Models 2 (softmax gradient-boosted trees) and 3 (neural softmax): rejected for now** (D3-08):
+  - model 1 already gives most of the gain;
+  - tuning many configs on 18 weeks of 2023 risks overfitting;
+  - Run All must stay fast on Colab.
+  - Revisit model 2 only if model 1 leaves a large top-3 error.
 
-New model code (`src/models.py`):
-- **`SoftmaxShare`:** within each week, share = 100 · exp(x·β) / Σ exp(x·β) over that
-  week's teams. It sums to 100 by construction, so no clipping is needed. It can be fitted
-  by cross-entropy or by squared error, and supports a fixed offset and row weights. I
-  checked the gradients numerically.
-- **`GBMShare`:** histogram gradient boosting with a Poisson loss, followed by the shared
-  clip-and-rescale step.
+## Every comparison vs the Stage 2c final (2023)
+| ID | Change | Configs | Train s | Baseline RMSE | New RMSE | Diff [95% CI] | Baseline top-3 | New top-3 | Diff [95% CI] | Baseline MAE | New MAE | Diff [95% CI] | Kept |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S3-01 | ridge penalty on the OLS | 4 | <0.01 | 4.9140 | 4.9140 | +0.0000 [−0.0009, +0.0011] | 13.4206 | 13.4212 | +0.0006 [−0.0022, +0.0038] | 2.2890 | 2.2893 | +0.0002 [−0.0001, +0.0007] | N |
+| S3-02 | recency weights on the OLS | 4 | <0.01 | 4.9140 | 4.8227 | −0.0913 [−0.1224, −0.0549] | 13.4206 | 13.1765 | −0.2441 [−0.3284, −0.1524] | 2.2890 | 2.2623 | −0.0268 [−0.0424, −0.0097] | N (idea kept in model 1) |
+| S3-03 | weekday interaction on the OLS | 1 | <0.01 | 4.9140 | 4.9203 | +0.0063 [−0.0081, +0.0204] | 13.4206 | 13.4498 | +0.0292 [−0.0094, +0.0627] | 2.2890 | 2.2902 | +0.0012 [−0.0109, +0.0127] | N |
+| S3-04 | gradient boosting, rescaled | 8 | ~1.8 | 4.9140 | 4.6449 | −0.2691 [−0.9153, +0.1967] | 13.4206 | 11.9945 | −1.4261 [−3.4452, +0.1344] | 2.2890 | 1.9016 | −0.3874 [−0.6205, −0.1688] | N |
+| S3-05 | random forest, rescaled | 4 | ~0.4 | 4.9140 | 4.7504 | −0.1636 [−0.8243, +0.3247] | 13.4206 | 12.3051 | −1.1155 [−3.1159, +0.4951] | 2.2890 | 1.9623 | −0.3268 [−0.5721, −0.1013] | N |
+| S3-06 | softmax, cross-entropy, untuned | 1 | ~0.01 | 4.9140 | 4.1382 | −0.7758 [−1.2160, −0.4178] | 13.4206 | 10.7957 | −2.6249 [−4.0869, −1.4277] | 2.2890 | 1.7769 | −0.5121 [−0.6804, −0.3584] | N |
+| S3-07 | softmax, squared error, untuned | 1 | ~0.01 | 4.9140 | 4.0024 | −0.9116 [−1.3597, −0.5426] | 13.4206 | 10.3494 | −3.0712 [−4.5038, −1.9105] | 2.2890 | 1.7184 | −0.5707 [−0.7412, −0.4088] | N |
+| **S3-08** | **model 1 grid, no temperature** | 60 | ~0.01 (grid ~0.4) | 4.9140 | **3.8123** | **−1.1017 [−1.4788, −0.7679]** | 13.4206 | 10.0411 | −3.3795 [−4.5508, −2.3903] | 2.2890 | 1.6931 | −0.5959 [−0.7583, −0.4457] | **Y (final)** |
+| S3-09 | model 1 grid, with temperature | 60 | ~0.01 (grid ~0.5) | 4.9140 | 3.8178 | −1.0962 [−1.5434, −0.7445] | 13.4206 | 10.0510 | −3.3696 [−4.8048, −2.2864] | 2.2890 | 1.7035 | −0.5856 [−0.7662, −0.4234] | N |
 
-Both are regression models: one continuous share per team-week, and each week sums to 100.
+**Final setting:** squared-error loss, alpha 0.01, half-life 2, no temperature (`results/final_model.json`).
 
-## 1. Results, one change at a time
+**Coefficients** (standardized features): win_prob 1.394, week_rank −0.831, win_logit_week_z 0.248, prior_share −0.757, prior_max_share 0.065.
 
-| ID | Change (vs current best) | RMSE | Δ RMSE [95%] | Top-3 RMSE (Δ) | MAE (Δ) | Kept |
-|---|---|---|---|---|---|---|
-| — | Stage 2 baseline | 4.713 | | 13.006 | 2.223 | |
-| S3-01 | Softmax, cross-entropy fit | 4.477 | −0.236 [−0.904, +0.384] | 12.460 (−0.55) | 1.829 (−0.39) | Yes |
-| S3-02 | Softmax, squared-error fit | 4.289 | −0.188 [−0.269, −0.106] | 11.975 (−0.48) | 1.773 (−0.06) | Yes |
-| S3-03 | + interactions (z×avail, z×week, avail×week) | 4.202 | −0.087 [−0.214, +0.039] | 11.930 (−0.05) | 1.742 (−0.03) | Yes |
-| S3-04 | Availability as a fixed offset (coef 1) | 4.146 | −0.057 [−0.113, −0.006] | 11.790 (−0.14) | 1.703 (−0.04) | Yes |
-| S3-05 | Recency weights, half-life 3 seasons (best of 3, 6, 10) | 4.019 | −0.127 [−0.193, −0.060] | 11.428 (−0.36) | 1.685 (−0.02) | Yes |
-| S3-08 | Gradient boosting, 7 leaves × 200 trees (best of 4) | **3.820** | −0.199 [−0.861, +0.283] | **10.288** (−1.14) | **1.622** (−0.06) | Yes |
-| S3-13 | Recency check: same model without recency weights (drop if within 0.05) | 3.994 | +0.174 [+0.033, +0.326] | 10.756 (+0.47) | 1.640 (+0.02) | No (weights kept) |
-| **S3-14** | **Final vs Stage 2 baseline** | **3.820** | **−0.893 [−1.457, −0.425]** | **10.288 (−2.72)** | **1.622 (−0.60)** | |
+## Model 1 grid (120 configs, `stage3_model1_grid_ranked.csv`)
+- The ten best are all squared-error loss with half-life 2 or 3, spanning 3.8123–3.8509.
+- Median config: 4.0042 RMSE; worst: 7.2133 (cross-entropy, alpha 1, half-life 2, with temperature).
+- **Temperature, at the final setting:** RMSE +0.0055, 95% CI [−0.1037, +0.0871]; top-3 CI [−0.3357, +0.2626]. No measurable effect, so it's rejected (D3-04).
+- **Overfitting check:** the choice among the top configs is within noise. Every config in the top ten is inside the final model's CI, so the exact alpha and half-life shouldn't be over-read.
+- **Half-life 2 is at the edge of the grid** (D3-05). A shorter half-life wasn't tested.
 
-S3-06/07 (half-lives 6 and 10) and S3-09 to 11 (other boosting settings) are in the table
-file. They also beat the model before them, just by less than the winner.
+## Season-by-season check of the final setting
+Both the baseline and the final setting are fit on seasons < s and scored on season s. The CI is the week bootstrap within s.
 
-**Reference (S3-00):** Stage 2 as a whole took the simple baseline from 6.314 to 4.713
-(−1.60). Stages 2 and 3 together: **6.314 → 3.820 (−2.49, −40%)**. Top-3 RMSE: 18.10 → 10.29.
-
-## 2. How much to trust each step
-
-The intervals only reflect week-to-week noise within 2023. The earlier-season check refits
-each kept model on 2010..H−1 for every season H from 2013 to 2022:
-
-| | Stage 2 | S3-01 CE | S3-02 MSE | S3-03 inter. | S3-04 offset | S3-05 recency | S3-08 GBM |
+| Season | Baseline RMSE | Final RMSE | Diff [95% CI] | Baseline top-3 | Final top-3 | Diff [95% CI] | MAE diff [95% CI] |
 |---|---|---|---|---|---|---|---|
-| Mean RMSE, 2013–2022 | 5.447 | 4.783 | 4.768 | 4.755 | 4.757 | 4.765 | **4.646** |
-| Seasons better than the previous column | – | **9/10** | **8/10** | 7/10 | 5/10 | 3/10 | 5/10 |
+| 2014 | 5.7359 | 4.4760 | −1.2599 [−2.0900, −0.4510] | 16.6113 | 11.8131 | −4.7981 [−7.3296, −2.1096] | −0.6262 [−0.9333, −0.3390] |
+| 2015 | 4.6580 | 5.3020 | +0.6440 [−0.1647, +1.4282] | 12.7760 | 11.9844 | −0.7916 [−2.5387, +0.9873] | −0.0658 [−0.3610, +0.2374] |
+| 2016 | 6.4055 | 5.6027 | −0.8028 [−1.2102, −0.4597] | 18.4372 | 15.6000 | −2.8372 [−4.1202, −1.7831] | −0.5548 [−0.7323, −0.3946] |
+| 2017 | 6.1047 | 5.4505 | −0.6542 [−1.3051, +0.0403] | 17.6290 | 14.6984 | −2.9305 [−4.9505, −0.7869] | −0.4451 [−0.7029, −0.1922] |
+| 2018 | 4.7399 | 4.2586 | −0.4812 [−1.1562, +0.1451] | 13.2818 | 11.4595 | −1.8223 [−3.8717, +0.1295] | −0.3504 [−0.5596, −0.1538] |
+| 2019 | 5.2415 | 3.9384 | −1.3031 [−2.0400, −0.5931] | 15.2448 | 10.8829 | −4.3619 [−6.6382, −1.9497] | −0.5973 [−0.8900, −0.3140] |
+| 2020 | 5.3119 | 4.5014 | −0.8105 [−1.4550, −0.2083] | 15.3667 | 12.4555 | −2.9113 [−4.8502, −1.1280] | −0.4571 [−0.7310, −0.1832] |
+| 2021 | 4.5562 | 3.8787 | −0.6775 [−0.9537, −0.3903] | 12.7695 | 10.4137 | −2.3558 [−3.1968, −1.5972] | −0.4981 [−0.6237, −0.3726] |
+| 2022 | 5.1021 | 4.7238 | −0.3782 [−0.7789, −0.0080] | 13.9767 | 11.7798 | −2.1968 [−3.5054, −1.0692] | −0.3207 [−0.4638, −0.1788] |
+| 2023 | 4.9140 | 3.8123 | −1.1017 [−1.4788, −0.7679] | 13.4206 | 10.0411 | −3.3795 [−4.5508, −2.3903] | −0.5959 [−0.7583, −0.4457] |
 
-| Step | Verdict |
-|---|---|
-| Softmax (S3-01) | **Solid.** The largest gain on earlier seasons (−0.66 on average) and better in 9 of 10. Its 2023 interval is wide, but the earlier seasons settle it. |
-| Squared-error fit (S3-02) | **Solid.** Better in 8 of 10, and the 2023 interval excludes 0. |
-| Interactions (S3-03) | **Probably real, small.** 7 of 10. |
-| Offset (S3-04) | **Neutral.** 5 of 10, and the mean is unchanged. Harmless, and it builds in a sensible constraint. |
-| Recency half-life 3 (S3-05) | **Doubtful.** It helps 2023 (interval excludes 0) but only 3 of 10 earlier seasons. 2023 may simply resemble 2022 more than usual. |
-| Gradient boosting (S3-08) | **Mixed but best on average.** Lowest mean of any model (4.646). It wins some seasons by a lot (2014, 2017) and loses others (2016, 2022). Its 2023 interval includes 0, and the grid point was chosen on 2023. |
+- RMSE is better in 9 of 10 seasons; the CI excludes 0 in 7 (all except 2015, 2017 and 2018).
+- Top-3 RMSE is better in all 10 seasons.
+- 2015 is worse on RMSE (+0.64), but its CI includes 0.
 
-**Bottom line:** the move to a softmax fitted on the share scale is the real Stage 3 gain.
-Boosting looks better on average, but by less than 2023 suggests. Expect the test-set gain
-over Stage 2 to be closer to the earlier-season average (5.447 → 4.646, −0.80) than to
-2023's −0.89. That is still a large improvement.
+## Self-checks
+- The baseline reproduces Stage 2c exactly (asserted). The no-temperature path reproduces the earlier softmax result (3.8695 at alpha 0.01, half-life 4).
+- Every config of every model gives weeks summing to 100 (`weeks_not_100` = 0 in `stage3_grid_tuning2023.csv`).
+- Timing audit: `week_top_prob` (temperature) and the weekday features pass, and both leaky controls are caught.
+- Recency weights are measured from the newest season in each fit. For the 2023 tuning fit that's 2022, as before; in the season-by-season check it's s − 1. This fixes an earlier version that always measured from 2022 and so over-shrank the early-season fits.
 
-## 3. What changed in the predictions
+## Risks
+- **Top-3 error remains large:** 10.04 is 2.6 times the overall RMSE, and the model still under-predicts the biggest pick concentrations (right panel of `modeling.png`). This is the trigger the user set for revisiting model 2.
+- **Recency extrapolation:** half-life 2 relies heavily on recent seasons. Stage 4 refits on 2010–2022 as the rules require, so 2024 is two seasons and 2025 three seasons past the newest training season.
+- **One tuning season:** 120 configs were scored on one season of 18 weeks. The season-by-season check uses earlier seasons as extra evidence that the family and recency choice generalize.
 
-| | Stage 2 | Stage 3 |
-|---|---|---|
-| Mean error on top-3 rows | −9.1 pp | **−5.0 pp** |
-| Mean error on other rows | +1.0 pp | +0.55 pp |
-| 2023 Wk 7, SEA (actual 57.6%) | 27.7% | **48.7%** |
-| 2023 Wk 8, LAC (actual 36.4%) | 14.0% | **32.2%** |
-| Top-3 rows' share of squared error | 75.6% | 72.0% |
-
-The model now concentrates picks on the best available favourite. Under-prediction at the
-top is halved, but it still accounts for most of the remaining error.
-
-**Sanity checks you can verify** in `results/S3-02.json` and `S3-04.json` (`coef_raw_units`):
-- `week_frac` gets a coefficient of about 1e-15. It's constant within a week, so it has to
-  cancel in a softmax.
-- `wp_week_z` is positive and `cum_share` is negative, the expected signs.
-
-## 4. Things to decide or check
-
-1. **Recency weights: resolved by S3-13.** After this review we ran one more comparison,
-   with the rule set before running: refit the final boosting model without the recency
-   weights, and drop them if the result is within 0.05 RMSE on 2023 (about the size of
-   2023's week-to-week noise).
-   - **On 2023:** without weights, RMSE is 3.994 vs 3.820, worse by 0.174, and the
-     interval [+0.033, +0.326] excludes 0. **The weights are kept.**
-   - **On earlier seasons** (last column of `stage3_kept_holdouts.md`): the two versions
-     have the same mean (4.646 vs 4.647), and the weighted one is better in 7 of 10 seasons.
-     Inside the boosting model the weights are better supported than they were in the
-     softmax (3 of 10). The final model is unchanged.
-2. **Boosting vs the simpler softmax.** If you value interpretability (coefficients you can
-   explain in a report), softmax S3-04 is 0.33 worse on 2023 and 0.11 worse on average
-   over earlier seasons. Boosting wins on score.
-3. **Nothing has touched the test sets.** Stage 4 scores 2024 and 2025 Weeks 1–11 once,
-   with the frozen model.
-
-## 5. Can the Stage 3 score be improved further?
-
-| Option | Why | Risk |
-|---|---|---|
-| Boosting with a softmax objective (for example, LightGBM ranking or custom loss) | Combines boosting's flexibility with the week-level structure that drove the biggest gain | New dependency; more tuning on 2023 |
-| Average the softmax and boosting predictions | They make different errors in different seasons (see the holdout table). An average is usually steadier than either. | One more choice on 2023 (the weight); 50/50 avoids tuning |
-| Stage 2c round 2 features ("best available favourite", future schedule) | Aimed at the remaining top-pick misses | Feature-selection overfitting; keep the holdout check |
-| Tune boosting more (learning rate, leaf size) | Small gains | Highest risk of fitting 2023 noise; I'd avoid it |
+## What could improve this stage's score
+- Model 2 (softmax boosted trees) if the user judges the top-3 error large.
+- Popularity features for public teams (a team's lagged historical share), which the linear score can use directly.
+- A weekday level shift inside the softmax, instead of a slope: entrants may avoid early-locking games regardless of strength.

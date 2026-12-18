@@ -1,140 +1,103 @@
 # Stage 2c review: feature selection
 
-Generated tables (rerun with `python src/stage2c_features.py`):
+Code: `src/features.py` (`add_game_context`, `add_prior_usage`, `add_week_level`, `add_all_features`, `vif`), `src/pipeline.py` (`run_stage2c`, `stability_by_season`).
+Outputs: `results/tables/stage2c_*`, `results/figures/stage2c/feature_selection.png`, `results/predictions/stage2c_tuning2023.csv`, results-log rows `S2c-01`..`S2c-10`.
+Data: the hash-checked `train_2010_2022` and `tune_2023`, plus the raw files for schedule context and earlier-week Yahoo shares. The test splits weren't read.
 
-| File | What |
-|---|---|
-| `results/tables/stage2c_feature_selection.md` | Every logged comparison (S2c-01 to S2c-20) with 95% intervals |
-| `results/tables/stage2c_selection_holdouts.md` | Diagnostic: each forward-selection step on 2013–2022 (not used to decide) |
-| `results/decisions/stage2c.json` | Selected features and the final fitted coefficients |
+**Baseline for every row:** the Stage 2b final model, OLS with log(y + 0.1) target on `win_prob, week_rank, gap_to_week_max, win_logit_week_z, is_home`. 2023 RMSE 5.7182, top-3 15.4842, MAE 2.5998.
 
-Also changed before 2c: the training window went back to 2010–2022 (S2b-19, your decision;
-2023 cost +0.0011 RMSE, +0.013 MAE).
-
-Baseline: OLS on log(share + 0.1) with the within-week standardized win probability
-(`wp_week_z`), trained on 2010–2022. RMSE 5.277, top-3 RMSE 14.306, MAE 2.438 on the fixed
-2023 tuning rows. Differences are new minus baseline (pp); negative is better. Features
-are added as columns; the tuning and test rows themselves are unchanged.
-
-## 1. Candidate features and where they come from
-
-All are known before the week's games. Built in `src/context_features.py` and `src/features.py`.
-
-| Group | Feature | Source |
+## Candidate features (all known before the week's games)
+| Group | Features | Reasoning |
 |---|---|---|
-| Line, absolute or relative | `win_prob`, `win_logit`, `wp_minus_week_max`, `wp_rank` | This week's closing moneylines |
-| **Availability** | `used_frac`: share of still-alive entrants who already used the team | Earlier weeks' Yahoo shares and earlier weeks' results |
-| | `cum_share`: plain sum of the team's earlier weekly shares | Earlier weeks' Yahoo shares |
-| | `avail_log`: log(1 − used_frac + 0.01) | As `used_frac` |
-| | `alive_frac`: estimated share of entrants still alive | Earlier weeks' shares and results |
-| Team | `strength_sofar`: mean pre-game win probability in earlier games this season | Earlier weeks' closing lines |
-| Game context | `is_home`, `div_game`, `primetime` (Thu/Mon/Sat or night), `neutral`, `rest_diff` | Schedule |
-| Calendar | `week_frac` (week ÷ weeks in season), `n_teams` (teams playing; byes reduce it) | Schedule |
+| prior usage | `prior_share` (sum of the team's share in earlier weeks of the season), `prior_max_share` | survivors can't reuse a team; a team heavily picked earlier has fewer entrants able to pick it now |
+| game context | `is_divisional`, `is_neutral`, `is_thursday`, `is_primetime` (raw nflverse schedule, joined on `game_id`) | entrants often avoid divisional games and early-locking Thursday games |
+| week competition | `week_n_strong_favs` (win prob ≥ 0.70), `week_top_prob` | the more strong options a week offers, the more picks spread out |
+| week number | `week_num` | pool behaviour changes through the season |
 
-**How `used_frac` works.** It's survivor-weighted. Each week, entrants whose pick lost drop
-out, and the survivors' usage is updated. In Week 1 every team is at 0, then:
+Profiles: 0 nulls for every feature. `prior_share` ranges 0–147 (median 10.8). Correlation with the log1p target is 0.145 for `prior_share` and below 0.05 for every context and week-level feature.
 
-`used(t) after week k = [s(t)·won(t) + used(t)/(1 − s(t)) · Σ_other teams s·won] / Σ_all teams s·won`
+**Collinearity (VIF, training):**
+- **2b set:** `win_prob` 54.8, `win_logit_week_z` 45.0, `week_rank` 20.8, `gap_to_week_max` 16.2.
+- **2c final:** `win_prob` 41.3, `win_logit_week_z` 45.1, `week_rank` 20.9, `prior_share` 6.2, `prior_max_share` 5.2, `week_num` 1.5.
 
-where `s` is that week's share. Earlier weeks' shares come from the *raw* Yahoo file, so
-the two dropped weeks (2011 Wk 15, 2017 Wk 4) still count toward usage.
+## Timing rule: no later-in-season information unless lagged to the previous week
+Every candidate feature is classified by the latest information it uses, then tested (`features.timing_audit`, run first in `run_stage2c`, which refuses to continue if a candidate fails). There are 22 cutoffs (every week of 2023 W1–17, plus 2011 W14, 2015 W8, 2017 W3, 2020 W4, 2022 W16), with two tests per cutoff:
+- **Future test:** scramble all data after the cutoff week (moneylines, Yahoo shares, schedule, later seasons) and recompute everything. Features in weeks ≤ cutoff must not change.
+- **Own-share test:** scramble the Yahoo shares of the cutoff week itself. That week's features must not change.
 
-**Interpretations to validate:**
-1. **A tie counts as a loss** (the entrant is eliminated). Thirteen games ended tied. If
-   Yahoo treats ties as wins, flip one line in `context_features.py`.
-2. **A share on a team with no game** (NE 2020 Wk 5, BUF/CIN 2022 Wk 17) counts as a
-   survival and as used.
-3. **Independence:** `used_frac` assumes an entrant's past picks don't predict whether they
-   survive later weeks (beyond not repeating a team). It's an estimate, not a count.
-4. **Past shares as features:** using earlier weeks' actual pick shares means the 2026
-   test file must include Weeks 1..w−1 to predict Week w. It does if all of Weeks 1–9 come
-   as one file, but please confirm with the course staff.
-
-**Sanity check:** in 2023 Week 7, Seattle took 57.6% when only 16% of surviving entrants
-had used them, while BUF and SF had been used by 63% and 70%. In Week 8, the Chargers took
-36.4% at 8% used, while BAL and DET were near 50%.
-
-## 2. Each candidate added alone (S2c-01 to S2c-16)
-
-| Feature | RMSE | Δ RMSE [95%] | Δ Top-3 | Δ MAE |
-|---|---|---|---|---|
-| `avail_log` | 4.848 | **−0.429** [−0.548, −0.300] | −0.86 | −0.18 |
-| `used_frac` | 4.896 | **−0.381** [−0.469, −0.290] | −0.84 | −0.14 |
-| `cum_share` | 4.922 | **−0.355** [−0.431, −0.272] | −0.85 | −0.13 |
-| `strength_sofar` | 5.011 | **−0.266** [−0.335, −0.195] | −0.64 | −0.09 |
-| `primetime` | 5.257 | −0.020 [−0.054, +0.018] | −0.01 | +0.00 |
-| `neutral` | 5.271 | −0.006 | −0.02 | −0.00 |
-| `n_teams`, `week_frac`, `wp_rank`, `alive_frac`, `rest_diff`, `div_game` | 5.276–5.281 | ±0.004 | | |
-| `wp_minus_week_max`, `win_prob`, `win_logit` | 5.299–5.316 | +0.022 to +0.039 | | |
-| `is_home` | 5.596 | **+0.319** [+0.163, +0.478] | +0.90 | +0.13 |
-
-- **Availability dominates.** All three usage measures help a lot. `strength_sofar` helps
-  too, partly because strong teams get used early (it correlates 0.6 with `cum_share`).
-- **Line features add nothing beyond `wp_week_z`.** The win-probability information is
-  already captured.
-- **`is_home` hurts a lot.** It fits a coefficient of −0.38 in training (home teams picked
-  less at the same `z`), and that doesn't hold in 2023. I'd treat it as unstable and leave
-  it out.
-
-## 3. Forward selection (S2c-17 to S2c-20)
-
-Rule: add the best candidate each step; stop when the gain is under 0.01 pp.
-
-| Step | Added | RMSE | Δ RMSE [95%] | Δ Top-3 | Δ MAE |
+| Feature | Latest information used | Lag | Future test max change | Own-share test max change | Verdict |
 |---|---|---|---|---|---|
-| 1 | `avail_log` | 4.848 | −0.429 [−0.548, −0.300] | −0.86 | −0.18 |
-| 2 | `week_frac` | 4.757 | −0.092 [−0.113, −0.068] | −0.19 | −0.04 |
-| 3 | `cum_share` | 4.713 | −0.044 [−0.117, +0.022] | −0.25 | +0.00 |
-| stop | next best gain < 0.01 | | | | |
-| **Selected vs baseline** | `wp_week_z + avail_log + week_frac + cum_share` | **4.713** | **−0.564 [−0.684, −0.428]** | **−1.30** | **−0.22** |
+| prior_share | Yahoo shares weeks 1..w−1 | shift(1) per team-season, then cumulative sum | 0 | 0 | pass |
+| prior_max_share | Yahoo shares weeks 1..w−1 | shift(1) per team-season, then cumulative max | 0 | 0 | pass |
+| win_prob | own game's closing lines | given column | 0 | 0 | pass |
+| week_rank, gap_to_week_max, win_logit_week_z, week_n_strong_favs, week_top_prob | closing lines of the same week's games | same week, not later in the season | 0 | 0 | pass |
+| is_home, is_divisional, is_neutral, is_thursday, is_primetime, week_num | schedule / calendar | known before the season | 0 | 0 | pass |
+| *control: cumulative share incl. this week* | week w's own share | not lagged | 0 | **55.7** | caught |
+| *control: season total share* | whole season | not lagged | **73.1** | **55.7** | caught |
 
-**Earlier-season check:** every step lowers RMSE in **10 of 10** seasons, 2013–2022. Mean
-RMSE goes 5.752 → 5.542 → 5.503 → 5.447. Step 3's 2023 interval includes 0, but it helps
-every earlier season, so I kept it as the rule says.
+**Lag, row by row (KC 2017, `stage2c_lag_example_KC_2017.csv`):** the week-5 prior share of 5.305 = 0.100 + 0.998 + 1.702 + 2.505 (weeks 1–4). Week 4 comes from the raw Yahoo file even though R1 dropped 2017 W4 from the split. KC's own week-5 share (2.200) isn't included.
 
-**Why `week_frac` only helps alongside availability.** Alone it does nothing, because the
-weekly rescale cancels any effect that is the same for every team in a week. With
-availability in the model, it lets usage matter differently early and late in the season.
+Nothing needed dropping. Prior usage was already lagged, but it was computed as cumsum − current share. It's now an explicit shift(1) then cumulative sum, so the lag is visible in the code. Scores are unchanged.
 
-**Fitted model** (log scale):
-`log(share + 0.1) = −0.582 + 1.560·z + 0.052·avail_log + 0.336·week_frac − 0.493·cum_share`
+## Weekday check of the same-week timing assumption
+We use information available before the week's picks lock, with closing lines treated as known for the whole week. That's exactly what the given closing-moneyline columns already assume (D2b-03). The assumption only bites for early-week games: Thursday and Saturday picks lock before most of the week's other lines close.
 
-## 4. What's still wrong
+Check: `weekday` is joined from raw nflverse by `game_id`. The 2c final is scored with and without its within-week features (`week_rank`, `win_logit_week_z`). Predictions are made for whole weeks (still summing to 100), then scored by group.
 
-| | Before 2c | After 2c |
-|---|---|---|
-| Top-3 rows' share of squared error | 72.6% | 75.6% |
-| Mean error on top-3 rows | −9.9 pp | −9.1 pp |
-| 2023 Wk 7 SEA (actual 57.6%) | 23.7% | 27.7% |
-| 2023 Wk 8 LAC (actual 36.4%) | 11.2% | 14.0% |
+| 2023 rows | Rows | RMSE without | RMSE with | Diff | Top-3 RMSE without → with | MAE without → with |
+|---|---|---|---|---|---|---|
+| Sunday/Monday | 488 | 5.1052 | 5.0276 | −0.0776 | 14.29 → 13.93 | 2.431 → 2.321 |
+| Thursday/Saturday | 54 | 3.4933 | 3.7352 | **+0.2419** | 6.38 → 6.66 | 1.960 → 1.956 |
+| Friday (1 game) | 2 | 4.5908 | 4.8784 | +0.2875 | – | 3.246 → 3.450 |
+| all | 544 | 4.9668 | 4.9140 | −0.0528 | 13.75 → 13.42 | 2.387 → 2.289 |
 
-Most of the 2c gain comes from the many non-top rows: the model now stops giving share to
-teams that most entrants have used. The top pick is still badly under-predicted. Two
-reasons, both about the model rather than the features:
+A pooled diagnostic (train on seasons < s, score s, 2014–2023) points the same way: Sun/Mon −0.1098 (4,696 rows), Thu/Sat +0.1648 (472 rows).
 
-1. **OLS on log(share + 0.1) weights every row equally.** Most rows are long shots near 0%,
-   so the fit is driven by them, not by the 30–60% favourites that dominate RMSE.
-2. **The availability coefficients are weak.** A team used by 60% of entrants is only
-   scaled by about 0.7 here. If the 60% who used it can't pick it, it should be closer
-   to 0.4. The three usage features are also highly correlated (|r| = 0.85–0.93), which
-   makes their individual coefficients hard to read.
+**Does the timing assumption matter?** Not for the score. If the within-week features were exploiting lines that aren't yet available when early-week picks lock, they would help Thursday/Saturday rows most. They do the opposite: the whole gain comes from Sunday/Monday rows, and they add error on Thursday/Saturday rows. Removing them costs +0.0528 overall (results-log S2c-11), so they stay. The Thursday/Saturday penalty suggests early-week games behave differently, and a weekday interaction is a Stage 3 candidate.
 
-## 5. Things you can check yourself
+## One change each vs the 2b final (tuning 2023, 544 rows)
+| Step | Change | Baseline RMSE | New RMSE | Diff | New top-3 (diff) | New MAE (diff) | Kept |
+|---|---|---|---|---|---|---|---|
+| S2c-01 | drop win_logit_week_z | 5.7182 | 5.7791 | +0.0610 | 15.9320 (+0.4478) | 2.7256 (+0.1258) | N |
+| S2c-02 | drop gap_to_week_max | 5.7182 | 5.7132 | −0.0049 | 15.4756 (−0.0087) | 2.6005 (+0.0007) | Y |
+| S2c-03 | drop week_rank | 5.7182 | 5.7600 | +0.0419 | 15.5534 (+0.0692) | 2.5928 (−0.0069) | N |
+| S2c-04 | drop win_prob | 5.7182 | 5.7288 | +0.0106 | 15.4861 (+0.0019) | 2.5734 (−0.0263) | N |
+| S2c-05 | drop is_home | 5.7182 | 5.4021 | −0.3160 | 14.6155 (−0.8687) | 2.4703 (−0.1295) | Y |
+| S2c-06 | add prior usage | 5.7182 | 5.4068 | −0.3113 | 14.6868 (−0.7974) | 2.4782 (−0.1215) | Y |
+| S2c-07 | add game context | 5.7182 | 5.7722 | +0.0540 | 15.5690 (+0.0848) | 2.6047 (+0.0050) | N |
+| S2c-08 | add week competition | 5.7182 | 5.7150 | −0.0032 | 15.4772 (−0.0070) | 2.5993 (−0.0004) | N |
+| S2c-09 | add week number | 5.7182 | 5.7152 | −0.0030 | 15.4784 (−0.0058) | 2.5992 (−0.0006) | Y |
+| **S2c-10** | **greedy combination** | 5.7182 | **4.9140** | **−0.8042** | **13.4206** (−2.0636) | **2.2890** (−0.3108) | Y (final 2c) |
 
-1. `results/predictions/S2c-20.csv`: per-row predictions, before and after.
-2. `stage2c_selection_holdouts.md`: improvement in every season.
-3. Validate `used_frac` by hand for one team over a few 2023 weeks, using
-   `context_features._usage`. The sum of `used_frac` across playing teams is exactly
-   w−1 for Weeks 1–3. After that it falls below w−1, because teams on a bye are left out
-   of the weekly sum.
-4. Confirm the tie and 2026-file points in section 1.
+**Greedy path on 2023:** drop is_home (5.4021) → add prior usage (5.1234) → add week number (4.9174) → drop gap_to_week_max (4.9140). Then stop: no remaining change lowers RMSE.
 
-## 6. Can the Stage 2c score be improved further?
+**Final features:** `win_prob, week_rank, win_logit_week_z, prior_share, prior_max_share, week_num`, log(y + 0.1) target.
+Coefficients: win_prob +3.645, week_rank −0.017, win_logit_week_z +0.710, prior_share −0.0041, prior_max_share −0.0054, week_num +0.0217, intercept −2.129.
 
-| Option | Expected effect | Where |
-|---|---|---|
-| Fit on the share scale (softmax over the week, fitted by squared error in pp, or weighted log-OLS) | Targets the favourites that dominate RMSE; should strengthen the availability effect | **Stage 3**, biggest lever |
-| Hard availability: multiply the predicted share by (1 − used_frac) | Builds in the constraint instead of learning it | Stage 3 |
-| Interactions (z × availability, z × week_frac) | Availability may matter more for strong favourites | Stage 3 or 2c |
-| Future value: how strong the team looks in its *remaining* games (entrants save strong teams) | Explains why a top favourite sometimes isn't the top pick. Needs future lines, which aren't known before the week; season-to-date strength is the legal proxy (already tested) | Needs a decision on what counts as known |
-| Drop `cum_share` (keep only `avail_log`) | Simpler and more readable; costs 0.04 on 2023 | Your call |
+## Why each delta
+- **Drop is_home (−0.32):** in training, home teams are picked less than their win probability implies (coefficient −0.39 in 2b). In 2023 that penalty is gone: the 2b model under-predicts home teams (mean log-residual +0.12) and over-predicts away teams (−0.10). The expanding-window check shows the effect fading. Dropping the flag hurt 2015–2017 but helped every season from 2018 to 2023.
+- **Add prior usage (−0.31):** the most direct survivor-pool effect. Every point of earlier share costs about 0.4–0.5% of the predicted share (multiplicative). It improves all 10 seasons.
+- **Add week number (−0.003 alone, −0.21 after prior usage):** alone it carries nothing. With prior usage in the model, it corrects for prior share mechanically growing through the season. It improves all 10 seasons in that context.
+- **Drop gap_to_week_max (−0.005):** redundant with week rank and the z-score (VIF 16), so it's essentially neutral; kept out for parsimony.
+- **Dropping p, rank or z (+0.01 to +0.06):** each carries some unique information despite high VIF.
+- **Game context (+0.05):** no detectable signal once win probability is known. Adding 4 features only adds variance.
+- **Week competition (−0.003):** too small to matter. The within-week z and rank already describe the slate.
+
+## Stability check (diagnostic; the decision itself uses 2023 only)
+Train on all seasons before s, score season s, s = 2014–2023. The training seasons and 2023 are used; the test splits are not.
+
+| Change | Seasons improved | Mean diff | 2023 diff |
+|---|---|---|---|
+| drop is_home | 7 / 10 | −0.0926 | −0.3160 |
+| add prior usage | 10 / 10 | −0.2307 | −0.2787 |
+| add week number | 10 / 10 | −0.1101 | −0.2060 |
+| drop gap_to_week_max | 7 / 10 | −0.0007 | −0.0034 |
+
+## Caveats
+- **Greedy search on 2023:** the 2023 gain (−0.80) is larger than the average gain across seasons. The selection is likely somewhat flattered on 2023, so expect less on the test years.
+- **How prior usage is computed:** it uses the raw Yahoo shares, rescaled over all Yahoo rows of each week, including bye rows. Weeks dropped by R1 (2011 W15, 2017 W4) still count toward later weeks' prior usage because they're in the raw file.
+
+## What could improve this stage's score
+- **Better availability measures:** a survivor-adjusted version of prior usage, i.e. share of *surviving* entrants who used the team, would need elimination estimates from earlier results (available before the week).
+- **Time-varying effects:** the home effect shows behaviour changes over seasons. Recency weighting, or season interactions, are Stage 3 candidates.
+- **Nonlinear models (Stage 3):** they could capture interactions such as prior usage × win probability.

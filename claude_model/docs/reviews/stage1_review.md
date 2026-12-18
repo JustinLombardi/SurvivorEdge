@@ -1,106 +1,60 @@
 # Stage 1 review: data integration
 
-Tables referenced here are generated, not typed:
-`results/tables/stage1_integration.md` (the Stage 1 result) and
-`results/tables/stage1_probes.md` (exploratory probes). Rerun with
-`python src/build_dataset.py && python src/stage1_integration.py && python src/stage1_probes.py`.
+Code: `src/build_splits.py` (`integrate`), `src/models.py` (`BaselineOLS`), `src/evaluate.py`, `src/pipeline.py` (`run_stage1`).
+Outputs: `data/processed/integrated_team_weeks.csv`, `results/tables/stage1_*`, `results/predictions/stage1_tuning2023.csv`, results-log row `S1-01`.
 
-## 1. Result
+## Team codes (decision D1-01, changed by user)
+Every team code in both files maps to the franchise's current code: `OAK→LV`, `SD→LAC`, `STL→LA` (both files), plus `LAR→LA` and `WSH→WAS` (Yahoo only). The map applies to `team` and `opponent`. The raw codes are kept in `team_raw_code`, `opponent_raw_code` and `yahoo_raw_code`. `game_id` stays as nflverse wrote it.
 
-Baseline: BaselineOLS trained on a naive exact-code join. New: the same model trained on
-the reconciled join. Both scored on the fixed 2023 tuning rows (544 rows, 18 weeks).
+Proof (`stage1_code_audit_*`):
+- Raw codes: 35 in nflverse and 36 in Yahoo. After mapping, both have 32, and every season has exactly 32 franchises in both files.
+- No (season, franchise) has two raw codes in a file. No raw code maps to two franchises.
+- Per-season rows match between the files except where Stage 1 explains why: 2011 CLE −1; 2020 +1 for 6 teams (COVID moves); 2021+ +1 per team (bye listed at 0%); 2022 BUF/CIN +2; 2025 −6 per team (Yahoo ends at Week 11).
+- The join gives the identical 8,133 (season, week, game_id, side) rows as the earlier Yahoo-only map. The 2023 metrics are identical too, since the baseline doesn't use team codes.
+- Rows touched by the map in the joined table: 368 nflverse rows (STL 96 + SD 112 + OAK 160) and 554 Yahoo rows (those 368 + 186 LAR/WSH).
 
-| Metric | Baseline | New | Difference | 95% interval |
-|---|---|---|---|---|
-| RMSE | 6.345 | 6.314 | −0.031 | [−0.059, −0.002] |
-| Top-3 RMSE | 18.277 | 18.102 | −0.175 | [−0.242, −0.108] |
-| MAE | 3.275 | 3.238 | −0.037 | [−0.057, −0.019] |
+## Operations and row counts
+Since Stage 2a, rule R3 runs on both raw files before the join. It removes the 216 nflverse team rows of 2025 W12–18 (108 games) and 0 Yahoo rows. The join therefore starts from 4,067 games / 8,134 team rows, and its nflverse-side loss is 1 row. The table below is the original Stage 1 run, before R3 moved; `stage1_row_counts*.csv` hold the current counts.
 
-**What the interval means.** It resamples the 18 tuning weeks with replacement and scores
-both fitted models on the same resampled weeks. It shows how much the difference depends on
-which weeks happen to be in 2023. It does *not* show whether the difference would hold in
-another season, or how much it depends on the training data. So "the interval excludes 0"
-means "consistent across 2023 weeks", not "large" or "will generalize".
-
-## 2. Decisions to validate
-
-| Decision | What I did | Alternatives | Why |
-|---|---|---|---|
-| Canonical codes | Map Yahoo → nflverse (`LAR→LA`, `WSH→WAS`) | Map nflverse → Yahoo; a franchise ID across relocations | `game_id` is built from nflverse codes. A franchise ID only matters if we add team-history features (Stage 2c). |
-| 98–102% check | On the full Yahoo week total, bye teams included, before removals | After removing bye/no-game rows | That is the total Yahoo actually reported. Both give the same result here (all weeks are 99.6–101.6%). |
-| Teams with a share but no game (NE 2020 Wk 5, BUF/CIN 2022 Wk 17) | Drop the row, rescale the week over teams that played | Drop the whole week | Those picks are on teams with no game, so they can't be predicted from games. Dropping 2 more weeks loses data for 1.8 pp of shares. |
-| Incomplete weeks (2011 Wk 15, 2017 Wk 4) | Drop the whole week | Drop only the bad rows; impute | Your rule says whole weeks. Probes A and B show the alternatives change nothing that matters. |
-| Neutral-site games | Keep nominal home/away in `side` | Add a third `neutral` value | The spec says keep labels. The raw `location` column is still available for a feature. |
-| Sum-to-100 for predictions | Clip negatives to 0, rescale each week | Shift every team by the same amount; softmax | Simple and keeps zeros. Softmax changes the model, so it is a Stage 3 candidate. |
-| Top-3 rows | Highest actual share each week, ties by team code | Ranked by prediction | Your decision. The scored rows don't depend on the model. |
-
-## 3. Things you can check yourself
-
-1. **Row accounting:** `data/processed/dropped_rows.csv` lists every removed row with a
-   reason. 8,134 playing team-weeks − 64 rows in the two dropped weeks = 8,070 output rows.
-2. **Team codes:** in `data/processed/*.csv`, check that no `LAR`/`WSH` remain and that every
-   week has an even number of rows, two per `game_id`.
-3. **Weekly sums:** `normalized_pick_pct` sums to 100 every week (`build_dataset.validate`
-   asserts this).
-4. **Predictions:** `results/predictions/S1-01.csv` has the actual share and both models'
-   predictions for each tuning row, so you can recompute any metric by hand.
-5. **Reproducibility:** in Colab, rebuilding the splits must leave `git status` clean for
-   `data/processed/`.
-
-## 4. Can the Stage 1 score be improved?
-
-Short answer: **not much from integration itself. The error comes from the model's form.**
-
-### Probes (exploratory, not adopted; `results/tables/stage1_probes.md`)
-
-| Probe | Train rows | Δ RMSE | Δ Top-3 RMSE | Δ MAE |
-|---|---|---|---|---|
-| A. Impute the missing 2017 Wk 4 moneylines from the spread | 6,686 | −0.001 | −0.005 | −0.001 |
-| B. Keep incomplete weeks (drop only the bad rows) | 6,715 | −0.001 | −0.003 | −0.001 |
-| C1. Train on 2016–2022 only | 3,614 | −0.026 | −0.278 | −0.057 |
-| C2. Train on 2019–2022 only | 2,110 | −0.033 | −0.361 | −0.073 |
-
-- **A and B: recovering the two dropped weeks changes nothing that matters.** One or two
-  weeks out of 221 can't move a two-coefficient model. Both would also break your stated
-  cleaning rule, so I don't recommend them.
-- **C: more recent training data helps a little.** Overall RMSE: the interval includes 0.
-  Top-3 RMSE and MAE: it does not. This suggests pick behaviour has drifted (more
-  concentration on favourites, an 18-week season since 2021). The training window isn't an
-  integration choice, though. I'd test it properly in Stage 2a (training-row selection) or
-  Stage 3 (recency weighting), with the choice made on 2023 only.
-
-### Where the error comes from
-
-- The top-3 rows are 54 of 544 rows, but carry **81.6%** of the squared error.
-- On those rows, the model is too low by **14.6 pp** on average.
-- The actual top share in 2023 ranged from 20% to 58%. The model's highest prediction was
-  usually 9–18%.
-
-A straight line on raw moneylines can't produce one team at 50% and the rest near 0. Pick
-shares are very skewed: they depend on a team being the *week's* clear favourite, not just
-on its own odds.
-
-**Levers that will move the score, in the stages where they belong:**
-
-| Lever | Stage | Why it should help |
+| Step | Rows without code map | Rows with code map |
 |---|---|---|
-| Moneyline → no-vig win probability | 2b | Raw moneylines are nonlinear and unbounded (−5000 to +1000). Probability is the scale entrants think on. |
-| Within-week features: rank of the team's win probability, gap to the week's best favourite | 2b/2c | Shares depend on where a team sits in *that* week's slate. |
-| Log or softmax-style target | 2b/3 | Fits the skew: one large share and many near 0. |
-| Team availability: the team's pick shares in earlier weeks of the season | 2c | A team that many entrants already used can't be picked again. Uses only earlier weeks, so no leakage. |
-| Training window or recency weighting | 2a/3 | Probe C. |
+| raw nflverse games | 4,175 | 4,175 |
+| nflverse team rows (2 per game) | 8,350 | 8,350 |
+| raw Yahoo rows | 8,293 | 8,293 |
+| matched team-week rows (inner join) | 7,947 | **8,133** |
+| Yahoo rows with no nflverse game | 346 | 160 |
+| nflverse team rows with no Yahoo share | 403 | 217 |
 
-### What you could do differently in Stage 1 (lower value)
+Key checks: 0 duplicate (season, week, team) keys in either input or in the joined table. Both row identities hold (8,133 + 160 = 8,293 and 8,133 + 217 = 8,350). 4,066 games have both sides matched and 1 has one side (2011 W15 CLE–ARI). 2 joined rows have null moneylines (2017 W4 CHI–GB).
 
-- **Carry more columns through the join** (spread, rest days, `div_game`, `location`,
-  weekday, home/away team history) so feature work later doesn't redo the join. I left
-  the split files at exactly your columns. Features can be joined back from the raw file by
-  `game_id`.
-- **Check a few weeks against SurvivorGrid by hand** (for example 2023 Wk 7, where one team
-  had 57.6%), to confirm the Yahoo file was scraped correctly. I can't verify the source
-  itself from the data alone.
+## Every dropped row
+| Side | Reason | Rows |
+|---|---|---|
+| nflverse only | Yahoo file ends at 2025 Week 11 (Weeks 12–18); now removed by R3 before the join | 216 |
+| nflverse only | Yahoo has no CLE row in 2011 W15 | 1 |
+| Yahoo only | team listed at 0.0% in a week with no game (2021+ byes; 2020 moved games) | 157 |
+| Yahoo only | NE 1.6% in 2020 W5 (DEN–NE moved to W6, `2020_06_DEN_NE`) | 1 |
+| Yahoo only | BUF and CIN 0.1% each in 2022 W17 (game never played; not in nflverse) | 2 |
 
-## 5. Recommendation
+Row-level list: `stage1_unmatched_rows.csv`.
 
-Keep Stage 1 as built: code mapping on, whole-week drops as specified. Don't adopt probes A
-or B. Carry probe C into Stage 2a as a candidate rule for selecting training rows.
+## Metrics (tuning 2023, 544 rows, 18 weeks)
+Baseline model: OLS `normalized_pick_pct ~ team_ml + opp_ml + is_home`, trained 2010–2022, clipped at 0 and rescaled to 100 per week.
+
+| Variant | RMSE | Top-3 RMSE | MAE |
+|---|---|---|---|
+| baseline: join on raw codes | 6.3263 | 18.1446 | 3.2422 |
+| earlier proposal: Yahoo LAR→LA, WSH→WAS only | 6.3215 | 18.1242 | 3.2384 |
+| new: all codes → current franchise code | 6.3215 | 18.1242 | 3.2384 |
+| diff (new − baseline) | **−0.0048** | −0.0204 | −0.0038 |
+
+**Why it helped so little:** the raw-code join drops 114 Rams training rows (1.7% of 6,715). A 4-parameter linear model barely moves with that change. The real cost of not reconciling is coverage. Without the map, the splits would lose 17 Rams rows from 2023, 34 rows from 2024 (LA + WAS) and 21 from 2025. That includes top picks such as LA 2020 W4 at 50.8% and LA 2025 at 51.5%. The metric can't show this, because both variants are scored on the same reconciled rows.
+
+## Open questions for Stage 2a
+- **2020 W5** sums to 98.4% after the join, and **2022 W17** to 99.7%. Both are inside 98–102, so the stated rule would rescale them rather than drop them.
+- **2011 W15** (CLE missing) and **2017 W4** (null moneylines) fail "every team has a share and both moneylines". The rule drops both weeks.
+- The 98–102 filter and the 2025 W12–18 removal will remove 0 rows on this data.
+
+## What could improve this stage's score
+- The baseline's top-3 RMSE (18.1) is about 3× its overall RMSE. A linear model on raw American odds can't produce the steep rise in share for big favourites, and `opp_ml` gets the "wrong" sign. Stage 2b transformations (implied probability, de-vigging, within-week ranks) target this directly.
+- Integration itself has nothing left to gain: every unmatched row is explained, and none is recoverable without inventing data.

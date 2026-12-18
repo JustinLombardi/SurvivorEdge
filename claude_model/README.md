@@ -1,55 +1,46 @@
-# SurvivorEdge-DirectLLM
+# SurvivorEdge
 
-Predicts each NFL team's weekly share of survivor-pool picks (Yahoo, 2010–2025) and,
-on top of that, recommends a one-week pick that balances win probability against
-how many opponents are on the same team.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/R-Mauricio13/SurvivorEdge-DirectLLM/blob/main/notebooks/survivoredge_pipeline.ipynb)
+
+Predicts the percentage of NFL survivor-pool entries that pick each team each regular-season week (Yahoo's reported pick %, rescaled so each week sums to 100), plus a one-week pick recommendation tool built on top.
 
 ## Layout
+- `data/raw/`: the two raw files (nflverse games, Yahoo pick shares)
+- `data/processed/`: integrated table, split files and hashes
+- `src/`: `discovery.py`, `build_splits.py`, `features.py`, `models.py`, `evaluate.py`, `recommend.py`, `verify.py`, `pipeline.py`, `showcase.py`
+- `notebooks/survivoredge_pipeline.ipynb`: Colab showcase (badge above); each stage scored on 2026 Weeks 1–9, about 10 s
+- `notebooks/survivoredge_full_pipeline.ipynb`: the full pipeline, rebuilding every stage from the raw files with every comparison and figure (about 1 min)
+- `results/`: `results_log.md`, `decisions_log.md`, `tables/`, `figures/`, `predictions/`
+- `docs/reviews/`: one review per stage
 
-| Path | What |
+## Running
+Open the notebook in Colab with the badge and choose Run all. On Colab it uses Colab's preinstalled packages, which reproduce every result.
+Locally: `pip install -r requirements.txt`, then `python src/pipeline.py` (all stages) or `python src/pipeline.py 3 4` (chosen stages).
+
+**Recommendation tool:** `python src/recommend.py 2024 5 --used KC,BUF --pool-size 1000` ranks that week's teams by expected share of the pot and recommends the best unused team.
+
+**Verification:** `python src/verify.py` checks split hashes, split contents and weekly sums, and recomputes every results-log row from the saved predictions. `python src/verify.py --fresh` also rebuilds everything from the raw files in a temporary folder and compares the result.
+
+## Results (tuning on 2023; test scored once)
+| Split | Baseline (Stage 2c final) RMSE | Final RMSE | Diff | Final top-3 RMSE | Final MAE |
+|---|---|---|---|---|---|
+| tune 2023 | 4.9140 | 3.8123 | −1.1017 | 10.0411 | 1.6931 |
+| test 2024 | 4.0295 | 3.6307 | −0.3988 | 9.0760 | 1.6493 |
+| test 2025 W1–11 | 4.0071 | 3.2976 | −0.7095 | 9.2136 | 1.4890 |
+| test 2026 W1–9 (frozen before the shares existed) | 4.2889 | 3.2141 | −1.0748 | 8.8213 | 1.5096 |
+
+**2026 Weeks 1–9:** predictions were frozen and hashed before the Yahoo shares existed (`results/predictions/predict_2026_freeze.json`), then scored once when the shares arrived (`results/tables/stage4_test_2026.csv`; `docs/reviews/predict_2026_review.md`). By stage on the same 272 rows: raw baseline 6.5169, cleaning 6.5176, transformation 4.5675, feature selection 4.2204, final model 3.2940 (`stage4_test_2026_by_stage.csv`).
+
+The final model is a linear softmax share model (each week sums to 100 by construction); see `results/final_model.json` and `docs/reviews/`.
+
+## Status
+| Stage | Status |
 |---|---|
-| `data/raw/` | The two provided source files, unchanged |
-| `data/processed/` | Cleaned splits (`train`, `tune`, `test_2024`, `test_2025_w1_11`) and `dropped_rows.csv` |
-| `src/build_dataset.py` | Builds the splits from the raw files; every cleaning rule is a switch on `BuildConfig` |
-| `src/evaluation.py` | Fixed metrics: RMSE, top-3 RMSE, MAE |
-| `src/features.py` | Feature transformations (pre-game information only) |
-| `src/context_features.py` | Availability, schedule and season-to-date features (earlier weeks only) |
-| `src/models.py` | Models (OLS, week-level softmax, gradient boosting) and the shared sum-to-100 step |
-| `src/stage*_*.py` | One script per stage's experiments |
-| `src/pipeline_config.py` | Decisions carried forward (e.g. training window) |
-| `results/*.json` | Full record of each run (scores, 95% intervals, configs) |
-| `results/tables/` | The RMSE table(s) for each stage, as `.md` and `.csv`, regenerated on every run |
-| `results/predictions/` | Per-row actual and predicted shares for each run |
-| `docs/reviews/` | Per-stage review: decisions, alternatives, checks, ways to improve |
-| `models/` | The frozen model (`frozen_model.joblib`) and its metadata |
-| `src/frozen.py`, `src/predict.py` | Train/save/load the frozen model; predict new rows |
-| `src/recommend.py` | One-week pick recommendation from predicted shares and win probabilities |
-| `RESULTS.md` | Results log, one row per change (rebuilt from `results/`) |
-| `docs/DATA_NOTES.md` | Integration and cleaning decisions |
-| `notebooks/pipeline.ipynb` | Colab entry point |
-| `docs/conversation_transcript.txt` | Transcript of the design conversation that built the pipeline (local paths replaced with placeholders) |
-
-## Run
-
-Colab: open `notebooks/pipeline.ipynb`. Locally, from the repo root:
-
-```
-pip install -r requirements.txt
-python src/build_dataset.py
-python src/stage1_integration.py
-python src/stage1_probes.py
-python src/stage2a_cleaning.py
-python src/stage2b_transform.py
-python src/stage2c_features.py
-python src/stage3_modeling.py
-python src/frozen.py
-python src/stage4_testing.py
-python src/stage4_recommend_backtest.py
-```
-
-Recommendation tool (one week): `python src/recommend.py --season 2025 --week 9 --pool-size 500 --used BUF,DET,KC`
-
-New data (e.g. 2026): `python src/predict.py --rows <rows.csv> --games <nflverse games.csv> --out <preds.csv>`
-
-Splits: train 2010–2022, tune 2023, test 2024, test 2025 Weeks 1–11. All tuning choices use 2023 only.
-The fresh 2026 Weeks 1–9 test set (and its nflverse games file) is in `data/raw/`; it was given after the model was frozen and is scored by `src/stage4_testing.py` (S4-05/06).
+| 0 Data discovery | done |
+| 1 Data integration | done |
+| 2a Cleaning (splits written and hashed) | done |
+| 2b Transformation | done |
+| 2c Feature selection | done |
+| 3 Modeling | done |
+| 4 Testing (held-out 2024, 2025 W1-11; recommendation tool) | done |
+| 5 Verification | in review |
