@@ -19,6 +19,8 @@ Predicting how a survivor pool's entries split across NFL teams each week (COMP 
 
 - **OpenAI Codex**: data discovery, integration, cleaning, modeling, evaluation, the simulator, and the demo. Its prompts are in [the combined prompt and response file](prompts/codex%20prompt%20response.txt) and its pipeline is in [codex_model/](codex_model/).
 
+-  **Anthropic Claude** (Claude Opus 5.5 in Claude Code): data discovery, integration, cleaning, transformation, feature selection, modeling, testing, the pick recommendation tool, and an independent verification script. Its prompts are in [the Claude prompt and response file](prompts/claude%20prompt%20response.txt), its pipeline is in [claude_model/](claude_model/), and its results are in [results/claude/](results/claude/). The [Claude Colab notebook](https://colab.research.google.com/github/R-Mauricio13/SurvivorEdge-DirectLLM/blob/main/notebooks/survivoredge_pipeline.ipynb) scores each stage on 2026 Weeks 1–9 (272 team-week rows). Its final model, a linear softmax share model, has an RMSE of 3.2141 pp on those rows, against 6.5169 pp for its raw baseline. The 2026 predictions were frozen before the 2026 pick shares were released. It uses the same four raw data files as the Codex pipeline.
+
 Each LLM's pipeline lives in its own folder and is trained and tested on the same data splits so their results can be compared.
 
 ## Colab notebook
