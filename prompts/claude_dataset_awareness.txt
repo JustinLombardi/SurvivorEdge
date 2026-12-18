@@ -1,0 +1,77 @@
+CONVERSATION TRANSCRIPT
+Saved: December 17, 2026
+Topic: Yahoo NFL Survivor Pool pick-share data (SurvivorGrid)
+
+======================================================================
+USER PROMPT 1
+======================================================================
+
+Do you recognize weekly Yahoo NFL Survivor Pool pick-share data as
+published on SurvivorGrid? Without browsing, describe what you know about
+this dataset, distinguish what you recall from what you infer, and say
+whether you can recall any specific team-week pick shares.
+
+======================================================================
+CLAUDE RESPONSE 1
+======================================================================
+
+Yes, I recognize the general thing, but my knowledge is shallow and mostly structural.
+
+WHAT I RECALL WITH REASONABLE CONFIDENCE
+
+- SurvivorGrid is a site that supports NFL survivor (eliminator) pool strategy. It's known for tools that combine win probabilities, estimated pick popularity, and "future value" of teams to help people decide whom to pick each week.
+- Pick-share data in this context means the percentage of entries in a large public pool that picked a given team in a given week. Yahoo's survivor contest is one of the big public pools, so its pick percentages are a common proxy for how the broader field is behaving.
+- The core strategic idea behind publishing this data is contrarian value: in a large pool, picking a heavy favorite that 30% of entries also pick gives you little edge if it wins and a big relative gain if it loses and the field is wiped out. A moderately strong team with low pick share can have better expected payoff than the safest team.
+- Pick shares tend to be concentrated. Big favorites, especially large home favorites, often draw a large fraction of the field, and popularity shifts week to week as spreads, injuries, and teams already used by entrants change.
+
+WHAT I'M INFERRING RATHER THAN RECALLING
+
+- I'm assuming the data is presented as a week-by-team table with a percentage per cell, possibly alongside spread, moneyline-implied win probability, and some kind of leverage or expected-value metric. That's a plausible layout given the site's purpose, but I can't confirm the exact format, update timing, or whether it's behind a paywall.
+- I'm inferring that Yahoo-specific data is one of several pool sources the site tracks, not necessarily the only one.
+- Anything about how the site estimates its own projections versus reports actual pick data is inference on my part.
+
+SPECIFIC TEAM-WEEK PICK SHARES
+
+No, I can't reliably recall any. I have no trustworthy memory of "Team X was picked by Y% in Week Z" for any season. If I produced numbers, they'd be fabricated or at best vague impressions, and I'd rather not hand you something that looks like data but isn't. This is especially true for the current 2026 season, which is past my reliable knowledge anyway.
+
+If you need actual figures, the right move is to pull them from SurvivorGrid directly, or I can search for current data if you'd like me to browse.
+
+======================================================================
+USER PROMPT 2
+======================================================================
+
+Here are five team-week rows from that dataset with the Yahoo pick share
+hidden. For each row, give your best guess of the Yahoo pick share as a
+percentage of all pool entries, and label it R if you actually recall the
+value or E if you are estimating from the matchup and typical pool
+behavior. Do not browse. Answer only with a table.
+
+| Season | Week | Team | Opponent | Side | Team moneyline | Opponent moneyline | Pick share |
+| ---: | ---: | --- | --- | --- | ---: | ---: | ---: |
+| 2023 | 7 | SEA | ARI | home | -455 | 350 | ? |
+| 2023 | 1 | BUF | NYJ | away | -135 | 114 | ? |
+| 2024 | 8 | DET | TEN | home | -800 | 550 | ? |
+| 2026 | 1 | BAL | IND | away | -162 | 136 | ? |
+| 2026 | 6 | CHI | ATL | away | -118 | -102 | ? |
+
+======================================================================
+CLAUDE RESPONSE 2
+======================================================================
+
+| Season | Week | Team | Opponent | Side | Team moneyline | Opponent moneyline | Pick share (guess) | Label |
+| ---: | ---: | --- | --- | --- | ---: | ---: | ---: | --- |
+| 2023 | 7 | SEA | ARI | home | -455 | 350 | 22% | E |
+| 2023 | 1 | BUF | NYJ | away | -135 | 114 | 3% | E |
+| 2024 | 8 | DET | TEN | home | -800 | 550 | 30% | E |
+| 2026 | 1 | BAL | IND | away | -162 | 136 | 6% | E |
+| 2026 | 6 | CHI | ATL | away | -118 | -102 | 1% | E |
+
+======================================================================
+USER PROMPT 3
+======================================================================
+
+can you save this conversation and all the prompts as a txt
+
+======================================================================
+END OF TRANSCRIPT
+======================================================================
