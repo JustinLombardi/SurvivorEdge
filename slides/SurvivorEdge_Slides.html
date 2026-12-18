@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SurvivorEdge - COMP 333 Final Presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Hanken+Grotesk:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME TOKENS
+   =========================================== */
+:root {
+  --paper: #F0EBDE;
+  --paper-2: #E6E0CE;
+  --ink: #1F2BE0;
+  --ink-soft: #5560E5;
+  --grid: rgba(31, 43, 224, 0.10);
+  --faint: rgba(31, 43, 224, 0.18);
+  --serif: "Newsreader", Georgia, serif;
+  --sans: "Hanken Grotesk", sans-serif;
+  --mono: "DM Mono", ui-monospace, monospace;
+  --edge: 70px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ===========================================
+   FIXED 16:9 STAGE - MANDATORY BASE STYLES
+   (full contents of viewport-base.css)
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #F0EBDE; }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: #F0EBDE; }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: #F0EBDE; }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: #F0EBDE; }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+  .deck-viewport { position: static; overflow: visible; background: #fff; }
+  .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+  .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .deck-controls, .progress, .edit-hotzone, .edit-toggle { display: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   BASE AND SLIDE SYSTEM
+   =========================================== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+.slide {
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* Permanent graph-paper grid behind every slide */
+.slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+/* Top and bottom cobalt hairlines framing every slide */
+.hairlines::before, .hairlines::after {
+  content: "";
+  position: absolute;
+  left: var(--edge); right: var(--edge);
+  height: 1.5px;
+  background: var(--ink);
+}
+.hairlines::before { top: 30px; }
+.hairlines::after { bottom: 24px; }
+
+/* Page number bottom right, course line bottom left */
+.pagenum {
+  position: absolute;
+  right: var(--edge);
+  bottom: 56px;
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.chrome-left {
+  position: absolute;
+  left: var(--edge);
+  bottom: 56px;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0.4;
+}
+
+/* Content frame inside the chrome */
+.frame {
+  position: absolute;
+  inset: 92px var(--edge) 130px;
+}
+
+/* ===========================================
+   TYPE SYSTEM
+   =========================================== */
+.hero {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 186px;
+  line-height: 0.92;
+  letter-spacing: -0.008em;
+}
+.hero em { font-style: italic; }
+
+.headline {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 88px;
+  line-height: 0.95;
+  letter-spacing: -0.005em;
+}
+
+.ed-callout {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 46px;
+  line-height: 1.1;
+}
+
+.row-headline {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.05;
+}
+
+.body { font-family: var(--sans); font-size: 19px; line-height: 1.5; }
+.small { font-family: var(--sans); font-size: 17px; line-height: 1.5; opacity: 0.85; }
+
+.micro {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.05em;
+}
+.mono-sm { font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; }
+
+/* ===========================================
+   COMPONENTS
+   =========================================== */
+
+/* Topbar with rule */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1.5px solid var(--ink);
+  padding-bottom: 20px;
+  margin-bottom: 42px;
+}
+.topbar .lab { font-family: var(--mono); font-size: 15px; letter-spacing: 0.06em; }
+
+/* Ledger rows */
+.ledger-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 30px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--faint);
+  align-items: baseline;
+}
+.ledger-row:first-of-type { border-top: 1px solid var(--faint); }
+.num-tag {
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+/* Stats */
+.statrow { display: flex; gap: 110px; border-top: 1.5px solid var(--ink); padding-top: 26px; }
+.stat .value {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 108px;
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+}
+.stat .label { margin-top: 14px; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 0 24px 16px 0;
+  border-bottom: 1.5px solid var(--ink);
+}
+tbody td {
+  font-family: var(--sans);
+  font-size: 19px;
+  line-height: 1.45;
+  padding: 22px 24px 22px 0;
+  border-bottom: 1px solid var(--faint);
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+td.name { font-family: var(--serif); font-size: 27px; line-height: 1.15; }
+td.num {
+  font-family: var(--mono);
+  font-size: 21px;
+  text-align: right;
+  white-space: nowrap;
+}
+th.num { text-align: right; padding-right: 24px; }
+td.strong { font-weight: 700; }
+
+/* Square bullet list */
+ul.clean { list-style: none; }
+ul.clean li { position: relative; padding-left: 28px; margin-bottom: 16px; }
+ul.clean li::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 9px;
+  width: 10px; height: 10px;
+  background: var(--ink);
+}
+
+/* Pixel-glitch column: stair-stepped scanline rectangles */
+.glitch {
+  position: absolute;
+  top: 0; bottom: 0; right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+}
+.glitch i {
+  display: block;
+  height: 92px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 11px);
+}
+
+/* QR-style 8x8 mosaic */
+.qr {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  gap: 1.5px;
+  background: var(--paper);
+  padding: 4px;
+  box-shadow: 0 0 0 1.5px var(--paper);
+  width: 92px;
+  height: 92px;
+  position: absolute;
+}
+.qr i { background: transparent; }
+.qr i.on { background: var(--ink); }
+
+/* Slide 1 compaction so the stat row clears the bottom chrome */
+.s1 .ledger-row { padding: 14px 0; }
+.s1 .stat .value { font-size: 92px; }
+
+/* Step columns (slide 3) */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1.5px solid var(--ink); }
+.step { padding: 24px 26px 0 0; border-right: 1px solid var(--faint); }
+.step:last-child { border-right: none; padding-right: 0; }
+.step .num-tag { display: block; margin-bottom: 14px; }
+.step h3 { margin-bottom: 12px; font-size: 40px; }
+.step p { font-family: var(--sans); font-size: 22px; line-height: 1.4; }
+
+/* Lesson block (slide 7) */
+.lesson {
+  border-top: 1.5px solid var(--ink);
+  padding-top: 22px;
+}
+
+/* Links row */
+.links {
+  display: flex;
+  gap: 70px;
+  border-top: 1.5px solid var(--ink);
+  padding-top: 22px;
+  font-family: var(--mono);
+  font-size: 17px;
+}
+.links .lab { font-family: var(--sans); font-weight: 600; font-size: 14px; letter-spacing: 0.18em; text-transform: uppercase; margin-right: 12px; }
+
+/* Pixel-stack bar chart: data as cells of grid units */
+.pixchart { display: flex; gap: 40px; align-items: flex-end; }
+.pixcol { display: flex; flex-direction: column; gap: 12px; }
+.pixbars { display: flex; gap: 6px; align-items: flex-end; }
+.pixcells { display: flex; flex-direction: column-reverse; gap: 3px; }
+.pixcells i { width: 46px; height: 13px; background: var(--grid); }
+.pixcells i.on { background: var(--ink); }
+.pixcells i.alt { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.pixcol .tick { font-family: var(--mono); font-size: 14px; letter-spacing: 0.04em; white-space: nowrap; }
+.pixcol .cap { font-family: var(--sans); font-weight: 600; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.7; }
+
+/* Full two-LLM improvement table (slide 5) */
+.fulltable th { font-size: 13px; letter-spacing: 0.14em; padding: 0 16px 14px 0; white-space: nowrap; }
+.fulltable tbody td { padding: 18px 16px 18px 0; }
+.fulltable td.name { font-size: 24px; }
+.fulltable td.num { font-size: 19px; }
+.fulltable td.better { font-family: var(--mono); font-size: 17px; letter-spacing: 0.03em; white-space: nowrap; }
+.fulltable td.why { font-size: 18px; line-height: 1.4; }
+
+/* Noise band: interval axis with two marks */
+.noise { position: relative; height: 120px; margin-top: 14px; }
+.noise .line { position: absolute; top: 38px; left: 0; right: 0; height: 1.5px; background: var(--ink); }
+.noise .mark { position: absolute; top: 22px; }
+.noise .mark i { display: block; width: 1.5px; height: 34px; background: var(--ink); }
+.noise .mark span { display: block; margin-top: 10px; font-family: var(--mono); font-size: 14px; white-space: nowrap; }
+.noise .end { position: absolute; top: 46px; font-family: var(--mono); font-size: 13px; opacity: 0.6; }
+
+/* Small mono file reference */
+.fileref { font-family: var(--mono); font-size: 13px; letter-spacing: 0.05em; opacity: 0.7; }
+
+/* Reveal animation, triggered by .visible on the slide */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  transition-delay: var(--d, 0s);
+}
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+
+/* Progress bar outside the stage */
+.progress { position: fixed; left: 0; right: 0; bottom: 0; height: 5px; z-index: 900; }
+.progress i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 0.45s var(--ease); }
+
+/* ===========================================
+   INLINE EDITING AFFORDANCE
+   =========================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+  position: fixed; top: 14px; left: 14px;
+  width: 46px; height: 46px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 20px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 10001;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--ink); color: var(--paper); }
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.55); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+  <main class="deck-stage" id="deckStage">
+
+    <!-- =====================================================
+         SLIDE 1 - COVER
+         ===================================================== -->
+    <section class="slide active" aria-label="Cover">
+      <div class="frame">
+        <div class="mono-sm reveal" style="--d:0.05s; text-transform:uppercase; letter-spacing:0.18em;">COMP 333 / Final Presentation / December 18, 2026</div>
+        <h1 class="hero reveal" style="--d:0.15s; font-size:210px; margin-top:96px;">Survivor<em>Edge</em></h1>
+        <p class="ed-callout reveal" style="--d:0.3s; margin-top:34px; max-width:1200px;">Predicting the field. We forecast each NFL team's weekly share of survivor pool picks.</p>
+        <div class="ledger-row reveal" style="--d:0.45s; margin-top:96px; max-width:1560px;">
+          <span class="num-tag">TEAM</span>
+          <span class="body" style="font-size:21px;">Antonino Guarraci / Benedetto Guidi / Justin Lombardi / Richard Mauricio / Vladimir Todorov / Jimmy Ye</span>
+        </div>
+      </div>
+      <div class="glitch" aria-hidden="true">
+        <i style="width:250px"></i><i style="width:190px"></i><i style="width:230px"></i><i style="width:140px"></i><i style="width:200px"></i><i style="width:160px"></i><i style="width:240px"></i>
+      </div>
+      <div class="qr" style="right:70px; top:120px;" aria-hidden="true">
+        <i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i>
+        <i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i>
+        <i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i>
+        <i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i>
+        <i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i>
+        <i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i>
+        <i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i>
+        <i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i>
+      </div>
+      <div class="chrome-left">SurvivorEdge</div>
+      <div class="pagenum">01 / 08</div>
+      <div class="hairlines"></div>
+      <!-- NOTES: 15-20s. Title, team, and the one-line pitch. Presenters introduce themselves here. -->
+    </section>
+
+    <!-- =====================================================
+         SLIDE 2 - TASK, DATA, METRIC, BASELINE
+         ===================================================== -->
+    <section class="slide s1" aria-label="Task, data, metric and baseline">
+      <div class="frame">
+        <h2 class="headline reveal" style="--d:0.1s;">Predict the <em>field</em></h2>
+        <div style="margin-top:40px; max-width:1420px;">
+          <div class="ledger-row reveal" style="--d:0.3s">
+            <span class="num-tag">TASK</span>
+            <span class="body">Regression over team-weeks. One pick share per team per week, as a percent of pool entries.</span>
+          </div>
+          <div class="ledger-row reveal" style="--d:0.38s">
+            <span class="num-tag">DATA</span>
+            <span class="body">Yahoo reported shares via SurvivorGrid, 2010-2025, joined with nflverse closing moneylines. Train 2010-2022, tune 2023, test 2024 and 2025, frozen test 2026 Weeks 1-9.</span>
+          </div>
+          <div class="ledger-row reveal" style="--d:0.46s">
+            <span class="num-tag">METRIC</span>
+            <span class="body">RMSE in percentage points, overall and on the three most-picked teams each week.</span>
+          </div>
+          <div class="ledger-row reveal" style="--d:0.54s">
+            <span class="num-tag">BASELINE</span>
+            <span class="body">Odds-only conditional logit, scored on the frozen 2026 Weeks 1-9 test.</span>
+          </div>
+        </div>
+        <div class="statrow reveal" style="--d:0.64s; margin-top:26px;">
+          <div class="stat">
+            <div class="value">5.3896</div>
+            <div class="label micro">Baseline</div>
+          </div>
+          <div class="stat">
+            <div class="value">3.2375</div>
+            <div class="label micro">Final model</div>
+          </div>
+          <div class="stat">
+            <div class="value">-2.1521</div>
+            <div class="label micro">Total gain</div>
+          </div>
+        </div>
+      </div>
+      <div class="glitch" aria-hidden="true">
+        <i style="width:250px"></i><i style="width:190px"></i><i style="width:230px"></i><i style="width:140px"></i><i style="width:200px"></i><i style="width:160px"></i><i style="width:240px"></i>
+      </div>
+      <div class="qr" style="right:70px; top:120px;" aria-hidden="true">
+        <i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i>
+        <i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i>
+        <i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i>
+        <i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i>
+        <i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i>
+        <i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i>
+        <i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i>
+        <i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i>
+      </div>
+      <div class="chrome-left">SurvivorEdge</div>
+      <div class="pagenum">02 / 08</div>
+      <div class="hairlines"></div>
+      <!-- NOTES: 30-40s. One sentence on the task, one on the data, one on the metric, then the baseline number. The baseline is the odds-only model before any preparation, scored on the frozen 2026 rows. -->
+    </section>
+
+    <!-- =====================================================
+         SLIDE 3 - THE TWO LLMS AND THE AWARENESS CHECK
+         ===================================================== -->
+    <section class="slide" aria-label="The two LLMs and the dataset-awareness check">
+      <div class="frame">
+        <div class="topbar reveal" style="--d:0.05s">
+          <h2 class="headline">Two LLMs, one <em>check</em></h2>
+          <span class="lab">OPENAI + ANTHROPIC</span>
+        </div>
+        <div style="max-width:1500px;">
+          <div class="ledger-row reveal" style="--d:0.15s">
+            <span class="num-tag">LLM 1</span>
+            <span><span class="row-headline">Codex</span> <span class="body" style="opacity:0.85;">(OpenAI). Built the pipeline from cleaning to the simulator, and trained the final model.</span></span>
+          </div>
+          <div class="ledger-row reveal" style="--d:0.25s">
+            <span class="num-tag">LLM 2</span>
+            <span><span class="row-headline">Claude</span> <span class="body" style="opacity:0.85;">(Anthropic). Explored alternatives at each stage and stress-tested the choices with its own log.</span></span>
+          </div>
+        </div>
+        <div style="margin-top:64px; display:grid; grid-template-columns: 1fr 1fr; gap:70px; border-top:1.5px solid var(--ink); padding-top:30px;">
+          <div class="reveal" style="--d:0.4s">
+            <div class="micro" style="margin-bottom:16px;">Dataset awareness, asked before any project files</div>
+            <p class="body" style="font-size:22px;">Both described the dataset conceptually only, and neither claimed to recall a specific team-week share.</p>
+            <p class="small" style="margin-top:12px;">A self-report cannot prove what was in a model's training data.</p>
+          </div>
+          <div class="reveal" style="--d:0.5s">
+            <div class="micro" style="margin-bottom:16px;">Claude also completed five hidden rows</div>
+            <p class="body" style="font-size:22px;">All five were labeled estimates, never recalls. Example, Seattle 2023 Week 7, guessed 22 against an actual 57.6.</p>
+          </div>
+        </div>
+      </div>
+      <div class="glitch" aria-hidden="true">
+        <i style="width:180px"></i><i style="width:140px"></i><i style="width:170px"></i><i style="width:110px"></i><i style="width:150px"></i><i style="width:120px"></i><i style="width:170px"></i>
+      </div>
+      <div class="chrome-left">SurvivorEdge</div>
+      <div class="pagenum">03 / 08</div>
+      <div class="hairlines"></div>
+      <!-- NOTES: 40-50s. Name both LLMs and their makers. Then the awareness check: we asked each to describe the dataset before showing project files. Both said conceptual familiarity only. Claude also filled five hidden rows and marked every one as a guess. Mention the caveat. -->
+    </section>
+
+    <!-- =====================================================
+         SLIDE 4 - WHERE WE OVERRULED THE LLM
+         ===================================================== -->
+    <section class="slide" aria-label="One case where the LLM was wrong">
+      <div class="frame">
+        <div class="topbar reveal" style="--d:0.05s">
+          <h2 class="headline">Where we overruled the <em>LLM</em></h2>
+          <span class="lab">TWO CASES</span>
+        </div>
+        <div class="micro reveal" style="--d:0.12s; margin-bottom:16px;">Codex / the 90% cutoff</div>
+        <div class="steps reveal" style="--d:0.2s; margin-bottom:38px;">
+          <div class="step">
+            <span class="num-tag">01 / RECOMMENDED</span>
+            <h3 class="row-headline">The heavy favorite</h3>
+            <p>Add an extra effect for teams above 90% win probability.</p>
+          </div>
+          <div class="step">
+            <span class="num-tag">02 / CHECKED</span>
+            <h3 class="row-headline">Too few examples</h3>
+            <p>Only one 2023 team was above 90%. The expanded model was worse in every period.</p>
+          </div>
+          <div class="step">
+            <span class="num-tag">03 / CHANGED</span>
+            <h3 class="row-headline">Lower the cutoff</h3>
+            <p>We moved to an 80% cutoff, then added prior pick history.</p>
+          </div>
+          <div class="step">
+            <span class="num-tag">04 / MEASURED</span>
+            <h3 class="row-headline">Best model</h3>
+            <p>3.8660 alone on 2026, 3.2375 with history.</p>
+          </div>
+        </div>
+        <div class="micro reveal" style="--d:0.3s; margin-bottom:16px;">Claude / the training window</div>
+        <div class="steps reveal" style="--d:0.38s;">
+          <div class="step">
+            <span class="num-tag">01 / RECOMMENDED</span>
+            <h3 class="row-headline">Shorter window</h3>
+            <p>A window rule picked 2019-2022 for training.</p>
+          </div>
+          <div class="step">
+            <span class="num-tag">02 / CHECKED</span>
+            <h3 class="row-headline">Tiny differences</h3>
+            <p>On the kept pipeline every window start was within 0.0012 RMSE.</p>
+          </div>
+          <div class="step">
+            <span class="num-tag">03 / CHANGED</span>
+            <h3 class="row-headline">Full window</h3>
+            <p>We kept 2010-2022, three times the training rows.</p>
+          </div>
+          <div class="step">
+            <span class="num-tag">04 / MEASURED</span>
+            <h3 class="row-headline">No cost</h3>
+            <p>The same score with far more data behind the fit.</p>
+          </div>
+        </div>
+      </div>
+      <div class="chrome-left">SurvivorEdge</div>
+      <div class="pagenum">04 / 08</div>
+      <div class="hairlines"></div>
+      <!-- NOTES: 75s. Two cases of validating the LLM. Codex proposed the 90% heavy-favorite effect, the evidence was too thin, so we moved to an 80% cutoff and added prior history. Claude's window rule picked 2019-2022, but every window start was within 0.0012 RMSE, so we kept 2010-2022 for three times the training rows. -->
+    </section>
+
+    <!-- =====================================================
+         SLIDE 5 - IMPROVEMENT TABLE
+         ===================================================== -->
+    <section class="slide" aria-label="Improvement table">
+      <div class="frame">
+        <div class="topbar reveal" style="--d:0.05s">
+          <h2 class="headline">Every step, <em>measured</em></h2>
+          <span class="lab">2026 TEST</span>
+        </div>
+        <table class="fulltable reveal" style="--d:0.2s">
+          <thead>
+            <tr>
+              <th style="width:13%">Stage</th>
+              <th class="num" style="width:8%">Baseline</th>
+              <th class="num" style="width:9%">Codex score</th>
+              <th class="num" style="width:9%">Codex delta</th>
+              <th class="num" style="width:9%">Claude score</th>
+              <th class="num" style="width:9%">Claude delta</th>
+              <th class="num" style="width:11%">Better score</th>
+              <th style="width:32%">Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="name">2a Cleaning</td>
+              <td class="num">5.3896</td>
+              <td class="num">5.3920</td>
+              <td class="num">+0.0023</td>
+              <td class="num">5.3898</td>
+              <td class="num">+0.0002</td>
+              <td class="num better">Claude by 0.0022</td>
+              <td class="why">Tiny cost. Kept for complete, audited weeks; Claude's rule dropped weeks with non-playing teams.</td>
+            </tr>
+            <tr>
+              <td class="name">2b Transformation</td>
+              <td class="num">5.3896</td>
+              <td class="num">3.7938</td>
+              <td class="num">-1.5958</td>
+              <td class="num">4.7861</td>
+              <td class="num">-0.6035</td>
+              <td class="num better">Codex by 0.9923</td>
+              <td class="why">Largest gain. Sportsbook margin removed from moneylines; weekly shares normalized to 100%.</td>
+            </tr>
+            <tr>
+              <td class="name">2c Feature selection</td>
+              <td class="num">5.3896</td>
+              <td class="num">3.2375</td>
+              <td class="num">-2.1521</td>
+              <td class="num">3.9819</td>
+              <td class="num">-1.4077</td>
+              <td class="num better">Codex by 0.7444</td>
+              <td class="why">Best final score. 80% odds curve plus prior pick-history weight; three learned numbers, not six.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="display:flex; gap:80px; align-items:flex-end; margin-top:34px;">
+          <div class="pixchart reveal" style="--d:0.45s">
+            <div class="pixcol">
+              <div class="pixbars">
+                <div class="pixcells">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i>
+                </div>
+                <div class="pixcells">
+                  <i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i></i>
+                </div>
+              </div>
+              <span class="tick">5.3896 · 5.3896</span>
+              <span class="cap">Raw</span>
+            </div>
+            <div class="pixcol">
+              <div class="pixbars">
+                <div class="pixcells">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i>
+                </div>
+                <div class="pixcells">
+                  <i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i></i>
+                </div>
+              </div>
+              <span class="tick">5.3920 · 5.3898</span>
+              <span class="cap">Clean</span>
+            </div>
+            <div class="pixcol">
+              <div class="pixbars">
+                <div class="pixcells">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i>
+                </div>
+                <div class="pixcells">
+                  <i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i></i><i></i>
+                </div>
+              </div>
+              <span class="tick">3.7938 · 4.7861</span>
+              <span class="cap">Transform</span>
+            </div>
+            <div class="pixcol">
+              <div class="pixbars">
+                <div class="pixcells">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+                <div class="pixcells">
+                  <i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i class="alt"></i><i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+              <span class="tick">3.2375 · 3.9819</span>
+              <span class="cap">Features</span>
+            </div>
+          </div>
+          <div style="padding-bottom:6px;">
+            <p class="mono-sm">Solid bars Codex, outlined bars Claude. Frozen 2026 Weeks 1-9 test, 272 team-week rows.</p>
+            <p class="fileref" style="margin-top:14px;">RMSE in percentage points, lower is better. Deltas are cumulative versus the 5.3896 baseline.</p>
+            <p class="fileref" style="margin-top:6px;">Full table and stage notes: results/README.md</p>
+            <p class="fileref" style="margin-top:6px;">Saved scores: results/codex/cumulative_preparation_comparison.json and claude_model/RESULTS.md</p>
+          </div>
+        </div>
+      </div>
+      <div class="chrome-left">SurvivorEdge</div>
+      <div class="pagenum">05 / 08</div>
+      <div class="hairlines"></div>
+      <!-- NOTES: 60s. Walk the full table: both paths start from the 5.3896 baseline. Cleaning was a tiny cost in both and was kept for stricter whole-week audits. Transformation gave the big gain, Codex 3.7938 versus Claude 4.7861. Feature selection finished 3.2375 versus 3.9819. Deltas are cumulative against the baseline; lower is better. -->
+    </section>
+
+    <!-- =====================================================
+         SLIDE 6 - TWO-LLM COMPARISON
+         ===================================================== -->
+    <section class="slide" aria-label="Codex versus Claude">
+      <div class="frame">
+        <div class="topbar reveal" style="--d:0.05s">
+          <h2 class="headline">Codex vs Claude, <em>same baseline</em></h2>
+          <span class="lab">ONE BASELINE</span>
+        </div>
+        <div style="display:grid; grid-template-columns: 5fr 6fr; gap:90px;">
+          <table class="reveal" style="--d:0.2s">
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th class="num">Codex</th>
+                <th class="num">Claude</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="name">Cleaning</td><td class="num">5.3920</td><td class="num">5.3898</td></tr>
+              <tr><td class="name">Transformation</td><td class="num">3.7938</td><td class="num">4.7861</td></tr>
+              <tr><td class="name">Feature selection</td><td class="num">3.2375</td><td class="num">3.9819</td></tr>
+              <tr><td class="name">Total gain</td><td class="num strong">-2.1521</td><td class="num">-1.4077</td></tr>
+            </tbody>
+          </table>
+          <div>
+            <div class="micro reveal" style="--d:0.3s; margin-bottom:22px;">How using both improved the result</div>
+            <ul class="clean body">
+              <li class="reveal" style="--d:0.38s">Claude's feature step had the larger incremental gain, -0.8042 vs -0.5563.</li>
+              <li class="reveal" style="--d:0.46s">Its exploration covered many transformation pairs and model families, and added 95% intervals and an independent verifier.</li>
+              <li class="reveal" style="--d:0.54s">We adopted its verification practices and rejected its cleaning rule that dropped weeks with non-playing teams.</li>
+              <li class="reveal" style="--d:0.62s">Codex stayed the final plan, with the larger total gain and a simpler model of three learned numbers.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="fileref reveal" style="--d:0.72s; margin-top:46px;">Full comparison: results/README.md and results/SurvivorEdge_LLM_Comparison_Detailed.pdf</p>
+      </div>
+      <div class="chrome-left">SurvivorEdge</div>
+      <div class="pagenum">06 / 08</div>
+      <div class="hairlines"></div>
+      <!-- NOTES: 50-60s. Both paths start from the same baseline. Codex ends lower. But credit the second LLM: its feature step gained more, and its verification habits improved our process. The final plan is Codex. -->
+    </section>
+
+    <!-- =====================================================
+         SLIDE 7 - PIPELINE VS DIRECT LLM PREDICTION
+         ===================================================== -->
+    <section class="slide" aria-label="Pipeline versus direct LLM prediction">
+      <div class="frame">
+        <div class="topbar reveal" style="--d:0.05s">
+          <h2 class="headline">Formula or <em>one-shot guess</em></h2>
+          <span class="lab">272 ROWS</span>
+        </div>
+        <div style="display:flex; gap:120px; border-top:1.5px solid var(--ink); padding-top:30px; margin-bottom:50px;">
+          <div class="stat reveal" style="--d:0.2s">
+            <div class="value" style="font-size:96px;">5.3896</div>
+            <div class="label micro">Baseline, 10.4435 top-three</div>
+          </div>
+          <div class="stat reveal" style="--d:0.3s">
+            <div class="value" style="font-size:96px;">3.2375</div>
+            <div class="label micro">Pipeline, 9.1123 top-three</div>
+          </div>
+          <div class="stat reveal" style="--d:0.4s">
+            <div class="value" style="font-size:96px;">3.0344</div>
+            <div class="label micro">Direct ChatGPT, 7.9739 top-three</div>
+          </div>
+        </div>
+        <ul class="clean body" style="max-width:1450px; font-size:21px;">
+          <li class="reveal" style="--d:0.5s">The direct guess was 0.2031 lower overall, but that is inside noise. Its bootstrap 95% interval, about 2.27 to 3.81, contains the pipeline's 3.2375.</li>
+          <li class="reveal" style="--d:0.6s">It was one run with no weights and no recorded model version, so it cannot be repeated exactly.</li>
+          <li class="reveal" style="--d:0.7s">The pipeline is deterministic, instant on a new week, and its error is measurable per stage.</li>
+        </ul>
+        <div class="reveal" style="--d:0.75s; max-width:1400px;">
+          <div class="micro" style="margin-top:34px;">Bootstrap 95% interval, direct prediction</div>
+          <div class="noise">
+            <div class="line"></div>
+            <span class="end" style="left:0;">2.27</span>
+            <span class="end" style="right:0;">3.81</span>
+            <div class="mark" style="left:49.6%;"><i></i><span>3.0344 direct</span></div>
+            <div class="mark" style="left:62.8%;"><i></i><span>3.2375 pipeline</span></div>
+          </div>
+          <p class="fileref">Full comparison: results/pipeline-vs-direct.md</p>
+        </div>
+      </div>
+      <div class="glitch" aria-hidden="true">
+        <i style="width:180px"></i><i style="width:140px"></i><i style="width:170px"></i><i style="width:110px"></i><i style="width:150px"></i><i style="width:120px"></i><i style="width:170px"></i>
+      </div>
+      <div class="chrome-left">SurvivorEdge</div>
+      <div class="pagenum">07 / 08</div>
+      <div class="hairlines"></div>
+      <!-- NOTES: 50-60s. Same 272 rows, same metric. Direct prediction scored slightly better but within noise. Explain why the pipeline is still the deliverable: reproducible, auditable, fast. -->
+    </section>
+
+    <!-- =====================================================
+         SLIDE 8 - VERIFICATION, LESSON, LINKS
+         ===================================================== -->
+    <section class="slide" aria-label="Verification, lesson and links">
+      <div class="frame">
+        <div class="topbar reveal" style="--d:0.05s">
+          <h2 class="headline">Trust, but <em>verify</em></h2>
+          <span class="lab">VERIFICATION</span>
+        </div>
+        <div style="display:grid; grid-template-columns: 6fr 5fr; gap:100px; margin-bottom:56px;">
+          <ul class="clean body" style="font-size:21px;">
+            <li class="reveal" style="--d:0.2s">Every score is saved as JSON, with SHA256 model hashes for the 2026 run.</li>
+            <li class="reveal" style="--d:0.3s">The submission notebook recomputes every stage score and asserts a match to 1e-7.</li>
+            <li class="reveal" style="--d:0.4s">The weekly audit checked 277 weeks and kept 268, with every cut recorded.</li>
+          </ul>
+          <div class="lesson reveal" style="--d:0.45s">
+            <div class="micro" style="margin-bottom:18px;">One lesson learned</div>
+            <p class="ed-callout" style="font-size:40px; max-width:600px;">An LLM suggestion is a hypothesis until it is measured on held-out data.</p>
+            <p class="small" style="margin-top:16px; max-width:600px;">The 80% cutoff looked worse alone on 2026, +0.0722, yet combined with prior history it gave the best model.</p>
+          </div>
+        </div>
+        <div class="links reveal" style="--d:0.6s">
+          <div><span class="lab">GitHub</span>github.com/JustinLombardi/SurvivorEdge</div>
+          <div><span class="lab">Colab</span>colab.research.google.com/drive/1YyEMe_J1rtfkA8xa5Rh9ZY33wgKdLvUs</div>
+        </div>
+      </div>
+      <div class="glitch" aria-hidden="true">
+        <i style="width:180px"></i><i style="width:140px"></i><i style="width:170px"></i><i style="width:110px"></i><i style="width:150px"></i><i style="width:120px"></i><i style="width:170px"></i>
+      </div>
+      <div class="chrome-left">SurvivorEdge</div>
+      <div class="pagenum">08 / 08</div>
+      <div class="hairlines"></div>
+      <!-- NOTES: 50-60s. Verification in one breath: saved records, hashes, notebook recomputation, audits. Then the lesson. End with thanks and the two links. -->
+    </section>
+
+  </main>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</div>
+
+<!-- Inline editing controls -->
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">&#9998;</button>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   =========================================== */
+class SlidePresentation {
+  constructor() {
+    this.slides = Array.from(document.querySelectorAll('.slide'));
+    this.current = 0;
+    this.stage = document.getElementById('deckStage');
+    this.bar = document.getElementById('progressBar');
+    this.setupStageScale();
+    this.setupKeyboardNav();
+    this.setupTouchNav();
+    this.setupWheelNav();
+    this.showSlide(0);
+  }
+
+  /* Scale the whole 1920x1080 stage to fit the window, letterboxing as needed */
+  setupStageScale() {
+    const scale = () => {
+      const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      const x = (window.innerWidth - 1920 * factor) / 2;
+      const y = (window.innerHeight - 1080 * factor) / 2;
+      this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+    };
+    scale();
+    window.addEventListener('resize', scale);
+  }
+
+  setupKeyboardNav() {
+    document.addEventListener('keydown', (e) => {
+      if (e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') return;
+      const forward = ['ArrowRight', 'ArrowDown', ' ', 'PageDown'];
+      const back = ['ArrowLeft', 'ArrowUp', 'PageUp'];
+      if (forward.includes(e.key)) { e.preventDefault(); this.next(); }
+      if (back.includes(e.key)) { e.preventDefault(); this.prev(); }
+      if (e.key === 'Home') this.showSlide(0);
+      if (e.key === 'End') this.showSlide(this.slides.length - 1);
+    });
+  }
+
+  setupTouchNav() {
+    let startX = null;
+    let startY = null;
+    document.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (startX === null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) this.next(); else this.prev();
+      }
+      startX = startY = null;
+    }, { passive: true });
+  }
+
+  setupWheelNav() {
+    let last = 0;
+    window.addEventListener('wheel', (e) => {
+      if (document.body.classList.contains('editing')) return;
+      const now = Date.now();
+      if (now - last < 650) return;
+      last = now;
+      if (e.deltaY > 0) this.next(); else this.prev();
+    }, { passive: true });
+  }
+
+  next() { this.showSlide(this.current + 1); }
+  prev() { this.showSlide(this.current - 1); }
+
+  showSlide(index) {
+    this.current = Math.max(0, Math.min(index, this.slides.length - 1));
+    this.slides.forEach((slide, i) => {
+      slide.classList.toggle('active', i === this.current);
+      slide.classList.toggle('visible', i === this.current);
+    });
+    this.bar.style.width = `${((this.current + 1) / this.slides.length) * 100}%`;
+  }
+}
+
+/* ===========================================
+   INLINE EDITOR
+   E toggles, edits autosave to localStorage,
+   Ctrl+S downloads the edited deck
+   =========================================== */
+class InlineEditor {
+  constructor() {
+    this.key = 'survivoredge-slides-edits-v2';
+    this.isActive = false;
+    this.selector = '.frame h1, .frame h2, .frame h3, .frame p, .frame li, .frame td, .frame th, .frame .num-tag, .frame .lab, .frame .value, .frame .label, .frame .mono, .frame .mono-sm, .frame .micro, .frame .row-headline, .frame .body, .frame .small, .frame .links div, .chrome-left, .pagenum';
+    this.restore();
+    document.addEventListener('input', (e) => {
+      if (this.isActive && e.target.getAttribute('contenteditable') === 'true') this.save();
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        this.exportFile();
+      }
+      if (e.key === 'Escape' && this.isActive) this.toggleEditMode();
+    });
+  }
+
+  editableElements() { return Array.from(document.querySelectorAll(this.selector)); }
+
+  toggleEditMode() {
+    this.isActive = !this.isActive;
+    document.body.classList.toggle('editing', this.isActive);
+    document.getElementById('editToggle').classList.toggle('active', this.isActive);
+    this.editableElements().forEach((el) => el.setAttribute('contenteditable', this.isActive ? 'true' : 'false'));
+    if (!this.isActive) this.save();
+  }
+
+  save() {
+    const state = this.editableElements().map((el) => el.innerHTML);
+    localStorage.setItem(this.key, JSON.stringify(state));
+  }
+
+  restore() {
+    const raw = localStorage.getItem(this.key);
+    if (!raw) return;
+    try {
+      const state = JSON.parse(raw);
+      const els = this.editableElements();
+      if (state.length !== els.length) return;
+      state.forEach((html, i) => { els[i].innerHTML = html; });
+    } catch (err) { /* ignore corrupt state */ }
+  }
+
+  exportFile() {
+    const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'SurvivorEdge_Slides_edited.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+}
+
+const deck = new SlidePresentation();
+const editor = new InlineEditor();
+
+/* Edit toggle: button click, hotzone hover with a grace period, and the E key */
+const editToggle = document.getElementById('editToggle');
+const hotzone = document.querySelector('.edit-hotzone');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'e' || e.key === 'E') && e.target.getAttribute && e.target.getAttribute('contenteditable') !== 'true') {
+    editor.toggleEditMode();
+  }
+});
+</script>
+</body>
+</html>
