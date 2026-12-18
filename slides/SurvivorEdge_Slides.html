@@ -127,7 +127,7 @@ img, video, canvas, svg { max-width: 100%; max-height: 100%; }
 .headline {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: 88px;
+  font-size: 96px;
   line-height: 0.95;
   letter-spacing: -0.005em;
 }
@@ -135,33 +135,39 @@ img, video, canvas, svg { max-width: 100%; max-height: 100%; }
 .ed-callout {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: 46px;
+  font-size: 54px;
   line-height: 1.1;
 }
 
 .row-headline {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: 36px;
+  font-size: 44px;
   line-height: 1.05;
 }
 
-.body { font-family: var(--sans); font-size: 19px; line-height: 1.5; }
-.small { font-family: var(--sans); font-size: 17px; line-height: 1.5; opacity: 0.85; }
+.body { font-family: var(--sans); font-size: 26px; line-height: 1.5; }
+.small { font-family: var(--sans); font-size: 22px; line-height: 1.5; opacity: 0.85; }
 
 .micro {
   font-family: var(--sans);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 18px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 .mono {
   font-family: var(--mono);
-  font-size: 15px;
+  font-size: 20px;
   letter-spacing: 0.05em;
 }
-.mono-sm { font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; }
+.mono-sm { font-family: var(--mono); font-size: 16px; letter-spacing: 0.06em; }
+
+/* Keep cover slide typography as originally styled */
+.slide.cover .mono-sm { font-size: 13px; }
+.slide.cover .micro { font-size: 15px; }
+.slide.cover .num-tag { font-size: 15px; }
+.slide.cover .body { font-size: 19px; }
 
 /* ===========================================
    COMPONENTS
@@ -181,7 +187,7 @@ img, video, canvas, svg { max-width: 100%; max-height: 100%; }
 /* Ledger rows */
 .ledger-row {
   display: grid;
-  grid-template-columns: 110px 1fr;
+  grid-template-columns: 130px 1fr;
   gap: 30px;
   padding: 20px 0;
   border-bottom: 1px solid var(--faint);
@@ -190,7 +196,7 @@ img, video, canvas, svg { max-width: 100%; max-height: 100%; }
 .ledger-row:first-of-type { border-top: 1px solid var(--faint); }
 .num-tag {
   font-family: var(--mono);
-  font-size: 15px;
+  font-size: 20px;
   letter-spacing: 0.05em;
   color: var(--ink);
 }
@@ -211,7 +217,7 @@ table { width: 100%; border-collapse: collapse; }
 thead th {
   font-family: var(--sans);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 18px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   text-align: left;
@@ -220,22 +226,48 @@ thead th {
 }
 tbody td {
   font-family: var(--sans);
-  font-size: 19px;
-  line-height: 1.45;
-  padding: 22px 24px 22px 0;
+  font-size: 24px;
+  line-height: 1.4;
+  padding: 18px 24px 18px 0;
   border-bottom: 1px solid var(--faint);
   vertical-align: top;
 }
 tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
-td.name { font-family: var(--serif); font-size: 27px; line-height: 1.15; }
+td.name { font-family: var(--serif); font-size: 32px; line-height: 1.15; }
 td.num {
   font-family: var(--mono);
-  font-size: 21px;
+  font-size: 26px;
   text-align: right;
   white-space: nowrap;
 }
 th.num { text-align: right; padding-right: 24px; }
 td.strong { font-weight: 700; }
+
+/* Compact hidden-rows table (slide 3) */
+.hiddentable { margin-top: 4px; width: 100%; table-layout: fixed; }
+.s3 .topbar { margin-bottom: 18px; padding-bottom: 12px; }
+.s3 .ledger-row { padding: 12px 0; }
+.hiddentable th {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  padding: 0 8px 8px;
+  white-space: nowrap;
+  width: 16.6667%;
+  text-align: center;
+}
+.hiddentable tbody td {
+  font-family: var(--mono);
+  font-size: 20px;
+  line-height: 1.2;
+  padding: 5px 8px;
+  vertical-align: middle;
+  white-space: nowrap;
+  width: 16.6667%;
+  text-align: center;
+}
+.hiddentable tbody td.team { font-family: var(--sans); font-weight: 700; }
+.hiddentable th.num, .hiddentable td.num { text-align: center; padding-right: 8px; }
+.hiddentable tbody td.actual { font-weight: 500; }
 
 /* Square bullet list */
 ul.clean { list-style: none; }
@@ -313,23 +345,43 @@ ul.clean li::before {
 .links .lab { font-family: var(--sans); font-weight: 600; font-size: 14px; letter-spacing: 0.18em; text-transform: uppercase; margin-right: 12px; }
 
 /* Pixel-stack bar chart: data as cells of grid units */
-.pixchart { display: flex; gap: 40px; align-items: flex-end; }
-.pixcol { display: flex; flex-direction: column; gap: 12px; }
-.pixbars { display: flex; gap: 6px; align-items: flex-end; }
-.pixcells { display: flex; flex-direction: column-reverse; gap: 3px; }
-.pixcells i { width: 46px; height: 13px; background: var(--grid); }
+.pixchart { display: flex; gap: 44px; align-items: flex-end; }
+.pixcol { display: flex; flex-direction: column; gap: 14px; }
+.pixbars { display: flex; gap: 7px; align-items: flex-end; }
+.pixcells { display: flex; flex-direction: column-reverse; gap: 4px; }
+.pixcells i { width: 54px; height: 16px; background: var(--grid); }
 .pixcells i.on { background: var(--ink); }
 .pixcells i.alt { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); }
-.pixcol .tick { font-family: var(--mono); font-size: 14px; letter-spacing: 0.04em; white-space: nowrap; }
-.pixcol .cap { font-family: var(--sans); font-weight: 600; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.7; }
+.pixcol .tick { font-family: var(--mono); font-size: 16px; letter-spacing: 0.04em; white-space: nowrap; }
+.pixcol .cap { font-family: var(--sans); font-weight: 600; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.7; }
+
+/* Slide 6: centered comparison block */
+.s6 .frame { display: flex; flex-direction: column; }
+.s6 .s6-center { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 44px; }
+.s6 .s6-grid { display: grid; grid-template-columns: 5fr 6fr; gap: 80px; align-items: center; width: 100%; max-width: 1660px; margin: 0 auto; }
+.s6 .s6-ref { width: 100%; max-width: 1660px; margin: 0 auto; }
+.s6 .s6-left { display: flex; flex-direction: column; gap: 18px; }
+.s6 .s6-chart { width: 100%; height: auto; display: block; }
+.s6 .clean.body { font-size: 24px; line-height: 1.42; }
+.s6 .clean li { margin-bottom: 12px; }
+.s6 .clean li::before { top: 8px; }
+
+/* Slide 7: tighter spacing for longer bullets */
+.s7 .topbar { margin-bottom: 24px; }
+.s7 ul.clean li { margin-bottom: 12px; }
+.s7 .noise-wrap { margin-top: 14px; }
+
+/* Slide 8: keep right column clear of the edge pattern */
+.s8 .s8-grid { display: grid; grid-template-columns: 6fr 5fr; gap: 72px; padding-right: 150px; margin-bottom: 30px; }
+.s8 .links { padding-top: 18px; }
 
 /* Full two-LLM improvement table (slide 5) */
-.fulltable th { font-size: 13px; letter-spacing: 0.14em; padding: 0 16px 14px 0; white-space: nowrap; }
-.fulltable tbody td { padding: 18px 16px 18px 0; }
-.fulltable td.name { font-size: 24px; }
-.fulltable td.num { font-size: 19px; }
-.fulltable td.better { font-family: var(--mono); font-size: 17px; letter-spacing: 0.03em; white-space: nowrap; }
-.fulltable td.why { font-size: 18px; line-height: 1.4; }
+.fulltable th { font-size: 16px; letter-spacing: 0.12em; padding: 0 14px 14px 0; white-space: nowrap; }
+.fulltable tbody td { padding: 16px 14px 16px 0; }
+.fulltable td.name { font-size: 30px; }
+.fulltable td.num { font-size: 24px; }
+.fulltable td.better { font-family: var(--mono); font-size: 20px; letter-spacing: 0.02em; white-space: nowrap; }
+.fulltable td.why { font-size: 22px; line-height: 1.35; }
 
 /* Noise band: interval axis with two marks */
 .noise { position: relative; height: 120px; margin-top: 14px; }
@@ -384,14 +436,14 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
     <!-- =====================================================
          SLIDE 1 - COVER
          ===================================================== -->
-    <section class="slide active" aria-label="Cover">
+    <section class="slide cover active" aria-label="Cover">
       <div class="frame">
         <div class="mono-sm reveal" style="--d:0.05s; text-transform:uppercase; letter-spacing:0.18em;">COMP 333 / Final Presentation / December 18, 2026</div>
         <h1 class="hero reveal" style="--d:0.15s; font-size:210px; margin-top:96px;">Survivor<em>Edge</em></h1>
-        <p class="ed-callout reveal" style="--d:0.3s; margin-top:34px; max-width:1200px;">Predicting the field. We forecast each NFL team's weekly share of survivor pool picks.</p>
+        <p class="ed-callout reveal" style="--d:0.3s; margin-top:34px; max-width:1280px; font-size:56px; line-height:1.15;">Predicting the field. We forecast each NFL team's weekly share of survivor pool picks.</p>
         <div class="ledger-row reveal" style="--d:0.45s; margin-top:96px; max-width:1560px;">
           <span class="num-tag">TEAM</span>
-          <span class="body" style="font-size:21px;">Antonino Guarraci / Benedetto Guidi / Justin Lombardi / Richard Mauricio / Vladimir Todorov / Jimmy Ye</span>
+          <span class="body" style="font-size:40px; line-height:1.6;">Antonino Guarraci · Benedetto Guidi · Justin Lombardi<br>Richard Mauricio · Vladimir Todorov · Jimmy Ye</span>
         </div>
       </div>
       <div class="glitch" aria-hidden="true">
@@ -422,19 +474,19 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
         <div style="margin-top:40px; max-width:1420px;">
           <div class="ledger-row reveal" style="--d:0.3s">
             <span class="num-tag">TASK</span>
-            <span class="body">Regression over team-weeks. One pick share per team per week, as a percent of pool entries.</span>
+            <span class="body">Regression over team-weeks. For each team and week, predict one pick share: the percent of survivor pool entries that pick that team, with predicted shares summing to 100% each week.</span>
           </div>
           <div class="ledger-row reveal" style="--d:0.38s">
             <span class="num-tag">DATA</span>
-            <span class="body">Yahoo reported shares via SurvivorGrid, 2010-2025, joined with nflverse closing moneylines. Train 2010-2022, tune 2023, test 2024 and 2025, frozen test 2026 Weeks 1-9.</span>
+            <span class="body">Yahoo reported shares via SurvivorGrid, 2010-2025, plus 2026 Weeks 1-9, joined with nflverse closing moneylines. Train 2010-2022, tune 2023, held-out 2024 and 2025 Weeks 1-11, frozen test 2026 Weeks 1-9.</span>
           </div>
           <div class="ledger-row reveal" style="--d:0.46s">
             <span class="num-tag">METRIC</span>
-            <span class="body">RMSE in percentage points, overall and on the three most-picked teams each week.</span>
+            <span class="body">RMSE in percentage points, overall and on the three most-picked teams each week. It measures the typical error size between predicted and actual weekly pick shares; lower values mean predictions are closer to reality, so lower is better.</span>
           </div>
           <div class="ledger-row reveal" style="--d:0.54s">
             <span class="num-tag">BASELINE</span>
-            <span class="body">Odds-only conditional logit, scored on the frozen 2026 Weeks 1-9 test.</span>
+            <span class="body">Raw baseline: regression on each team's signed closing moneyline before preparation, scored on the frozen 2026 Weeks 1-9 test.</span>
           </div>
         </div>
         <div class="statrow reveal" style="--d:0.64s; margin-top:26px;">
@@ -468,13 +520,13 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
       <div class="chrome-left">SurvivorEdge</div>
       <div class="pagenum">02 / 08</div>
       <div class="hairlines"></div>
-      <!-- NOTES: 30-40s. One sentence on the task, one on the data, one on the metric, then the baseline number. The baseline is the odds-only model before any preparation, scored on the frozen 2026 rows. -->
+      <!-- NOTES: 30-40s. One sentence on the task, one on the data, one on the metric, then the baseline number. The baseline is the pre-preparation regression on signed closing moneylines (5.3896), scored on the frozen 2026 rows. -->
     </section>
 
     <!-- =====================================================
          SLIDE 3 - THE TWO LLMS AND THE AWARENESS CHECK
          ===================================================== -->
-    <section class="slide" aria-label="The two LLMs and the dataset-awareness check">
+    <section class="slide s3" aria-label="The two LLMs and the dataset-awareness check">
       <div class="frame">
         <div class="topbar reveal" style="--d:0.05s">
           <h2 class="headline">Two LLMs, one <em>check</em></h2>
@@ -483,23 +535,45 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
         <div style="max-width:1500px;">
           <div class="ledger-row reveal" style="--d:0.15s">
             <span class="num-tag">LLM 1</span>
-            <span><span class="row-headline">Codex</span> <span class="body" style="opacity:0.85;">(OpenAI). Built the pipeline from cleaning to the simulator, and trained the final model.</span></span>
+            <span><span class="row-headline">Codex</span> <span class="body" style="opacity:0.85;">(OpenAI). Proposed recommendations and alternatives at each stage (cleaning, transformation, features), and we tested each one before keeping or rejecting it.</span></span>
           </div>
           <div class="ledger-row reveal" style="--d:0.25s">
             <span class="num-tag">LLM 2</span>
             <span><span class="row-headline">Claude</span> <span class="body" style="opacity:0.85;">(Anthropic). Explored alternatives at each stage and stress-tested the choices with its own log.</span></span>
           </div>
         </div>
-        <div style="margin-top:64px; display:grid; grid-template-columns: 1fr 1fr; gap:70px; border-top:1.5px solid var(--ink); padding-top:30px;">
+        <div style="margin-top:20px; display:grid; grid-template-columns: 1fr 1fr; gap:40px; border-top:1.5px solid var(--ink); padding-top:16px; max-width:1280px;">
           <div class="reveal" style="--d:0.4s">
-            <div class="micro" style="margin-bottom:16px;">Dataset awareness, asked before any project files</div>
-            <p class="body" style="font-size:22px;">Both described the dataset conceptually only, and neither claimed to recall a specific team-week share.</p>
-            <p class="small" style="margin-top:12px;">A self-report cannot prove what was in a model's training data.</p>
+            <div class="micro" style="margin-bottom:12px;">Dataset awareness, asked before any project files</div>
+            <p class="body" style="font-size:28px;">Both described the dataset conceptually only, and neither claimed to recall a specific team-week share.</p>
+            <p class="body" style="font-size:28px; margin-top:12px;">A self-report cannot prove what was in a model's training data.</p>
           </div>
           <div class="reveal" style="--d:0.5s">
-            <div class="micro" style="margin-bottom:16px;">Claude also completed five hidden rows</div>
-            <p class="body" style="font-size:22px;">All five were labeled estimates, never recalls. Example, Seattle 2023 Week 7, guessed 22 against an actual 57.6.</p>
+            <div class="micro" style="margin-bottom:6px;">Codex and Claude each completed five hidden rows</div>
+            <table class="hiddentable">
+              <thead>
+                <tr>
+                  <th>Season</th>
+                  <th class="num">Week</th>
+                  <th>Team</th>
+                  <th class="num">Codex</th>
+                  <th class="num">Claude</th>
+                  <th class="num">Actual</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>2023</td><td class="num">7</td><td class="team">SEA</td><td class="num">24</td><td class="num">22</td><td class="num actual">57.6</td></tr>
+                <tr><td>2023</td><td class="num">1</td><td class="team">BUF</td><td class="num">18</td><td class="num">3</td><td class="num actual">0.8</td></tr>
+                <tr><td>2024</td><td class="num">8</td><td class="team">DET</td><td class="num">42</td><td class="num">30</td><td class="num actual">35.2</td></tr>
+                <tr><td>2026</td><td class="num">1</td><td class="team">BAL</td><td class="num">21</td><td class="num">6</td><td class="num actual">0.8</td></tr>
+                <tr><td>2026</td><td class="num">6</td><td class="team">CHI</td><td class="num">9</td><td class="num">1</td><td class="num actual">0.2</td></tr>
+              </tbody>
+            </table>
+            <p class="body" style="font-size:20px; margin-top:8px;">All five labeled estimates, never recalls.</p>
           </div>
+        </div>
+        <div class="reveal" style="--d:0.6s; margin-top:10px; max-width:1180px;">
+          <img src="hidden_rows_chart.png" alt="Hidden-row estimates vs actual Yahoo pick share" style="width:100%; height:auto; display:block;">
         </div>
       </div>
       <div class="glitch" aria-hidden="true">
@@ -508,7 +582,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
       <div class="chrome-left">SurvivorEdge</div>
       <div class="pagenum">03 / 08</div>
       <div class="hairlines"></div>
-      <!-- NOTES: 40-50s. Name both LLMs and their makers. Then the awareness check: we asked each to describe the dataset before showing project files. Both said conceptual familiarity only. Claude also filled five hidden rows and marked every one as a guess. Mention the caveat. -->
+      <!-- NOTES: 40-50s. Name both LLMs and their makers. Then the awareness check: we asked each to describe the dataset before showing project files. Both said conceptual familiarity only. Both also filled five hidden rows and marked every one as a guess. Mention the caveat. -->
     </section>
 
     <!-- =====================================================
@@ -520,50 +594,50 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
           <h2 class="headline">Where we overruled the <em>LLM</em></h2>
           <span class="lab">TWO CASES</span>
         </div>
-        <div class="micro reveal" style="--d:0.12s; margin-bottom:16px;">Codex / the 90% cutoff</div>
-        <div class="steps reveal" style="--d:0.2s; margin-bottom:38px;">
+        <div class="micro reveal" style="--d:0.12s; margin-bottom:14px;">Codex / the 90% cutoff</div>
+        <div class="steps reveal" style="--d:0.2s; margin-bottom:24px;">
           <div class="step">
             <span class="num-tag">01 / RECOMMENDED</span>
             <h3 class="row-headline">The heavy favorite</h3>
-            <p>Add an extra effect for teams above 90% win probability.</p>
+            <p>Add an extra effect for teams above 90% win probability.<br><span>Proposed as a separate term for teams above 90%.</span></p>
           </div>
           <div class="step">
             <span class="num-tag">02 / CHECKED</span>
             <h3 class="row-headline">Too few examples</h3>
-            <p>Only one 2023 team was above 90%. The expanded model was worse in every period.</p>
+            <p>Only one 2023 team was above 90%. The expanded model was worse in every period.<br><span>That left only one 2023 example above the cutoff.</span></p>
           </div>
           <div class="step">
             <span class="num-tag">03 / CHANGED</span>
             <h3 class="row-headline">Lower the cutoff</h3>
-            <p>We moved to an 80% cutoff, then added prior pick history.</p>
+            <p>We moved to an 80% cutoff, then added prior pick history.<br><span>The change added a threshold feature plus prior-pick-history features.</span></p>
           </div>
           <div class="step">
             <span class="num-tag">04 / MEASURED</span>
             <h3 class="row-headline">Best model</h3>
-            <p>3.8660 alone on 2026, 3.2375 with history.</p>
+            <p>3.8660 alone on 2026, 3.2375 with history.<br><span>2026 RMSE: 3.8660 (80% only) vs. 3.2375 (with history).</span></p>
           </div>
         </div>
-        <div class="micro reveal" style="--d:0.3s; margin-bottom:16px;">Claude / the training window</div>
+        <div class="micro reveal" style="--d:0.3s; margin-bottom:14px;">Claude / the training window</div>
         <div class="steps reveal" style="--d:0.38s;">
           <div class="step">
             <span class="num-tag">01 / RECOMMENDED</span>
             <h3 class="row-headline">Shorter window</h3>
-            <p>A window rule picked 2019-2022 for training.</p>
+            <p>A window rule picked 2019-2022 for training.<br><span>That candidate window covered 4 seasons (2019-2022).</span></p>
           </div>
           <div class="step">
             <span class="num-tag">02 / CHECKED</span>
             <h3 class="row-headline">Tiny differences</h3>
-            <p>On the kept pipeline every window start was within 0.0012 RMSE.</p>
+            <p>On the kept pipeline every window start was within 0.0012 RMSE.<br><span>Measured spread across window starts: within 0.0012 RMSE.</span></p>
           </div>
           <div class="step">
             <span class="num-tag">03 / CHANGED</span>
             <h3 class="row-headline">Full window</h3>
-            <p>We kept 2010-2022, three times the training rows.</p>
+            <p>We kept 2010-2022, three times the training rows.<br><span>2010-2022 covers 13 seasons, vs. 4 in 2019-2022.</span></p>
           </div>
           <div class="step">
             <span class="num-tag">04 / MEASURED</span>
             <h3 class="row-headline">No cost</h3>
-            <p>The same score with far more data behind the fit.</p>
+            <p>The same score with far more data behind the fit.<br><span>2026 score was unchanged while using the full 2010-2022 window.</span></p>
           </div>
         </div>
       </div>
@@ -597,17 +671,17 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
           </thead>
           <tbody>
             <tr>
-              <td class="name">2a Cleaning</td>
+              <td class="name">Cleaning</td>
               <td class="num">5.3896</td>
               <td class="num">5.3920</td>
               <td class="num">+0.0023</td>
               <td class="num">5.3898</td>
               <td class="num">+0.0002</td>
               <td class="num better">Claude by 0.0022</td>
-              <td class="why">Tiny cost. Kept for complete, audited weeks; Claude's rule dropped weeks with non-playing teams.</td>
+              <td class="why">Tiny cost. Kept for complete, audited weeks; Claude proposed dropping weeks with non-playing teams, but it was rejected.</td>
             </tr>
             <tr>
-              <td class="name">2b Transformation</td>
+              <td class="name">Transformation</td>
               <td class="num">5.3896</td>
               <td class="num">3.7938</td>
               <td class="num">-1.5958</td>
@@ -617,14 +691,14 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
               <td class="why">Largest gain. Sportsbook margin removed from moneylines; weekly shares normalized to 100%.</td>
             </tr>
             <tr>
-              <td class="name">2c Feature selection</td>
+              <td class="name">Feature selection</td>
               <td class="num">5.3896</td>
               <td class="num">3.2375</td>
               <td class="num">-2.1521</td>
               <td class="num">3.9819</td>
               <td class="num">-1.4077</td>
               <td class="num better">Codex by 0.7444</td>
-              <td class="why">Best final score. 80% odds curve plus prior pick-history weight; three learned numbers, not six.</td>
+              <td class="why">Best final score. 80% odds curve plus prior pick-history weight; three learned numbers versus Claude's six features and boosted trees.</td>
             </tr>
           </tbody>
         </table>
@@ -696,39 +770,44 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
     <!-- =====================================================
          SLIDE 6 - TWO-LLM COMPARISON
          ===================================================== -->
-    <section class="slide" aria-label="Codex versus Claude">
+    <section class="slide s6" aria-label="Codex versus Claude">
       <div class="frame">
         <div class="topbar reveal" style="--d:0.05s">
           <h2 class="headline">Codex vs Claude, <em>same baseline</em></h2>
           <span class="lab">ONE BASELINE</span>
         </div>
-        <div style="display:grid; grid-template-columns: 5fr 6fr; gap:90px;">
-          <table class="reveal" style="--d:0.2s">
-            <thead>
-              <tr>
-                <th>Stage</th>
-                <th class="num">Codex</th>
-                <th class="num">Claude</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td class="name">Cleaning</td><td class="num">5.3920</td><td class="num">5.3898</td></tr>
-              <tr><td class="name">Transformation</td><td class="num">3.7938</td><td class="num">4.7861</td></tr>
-              <tr><td class="name">Feature selection</td><td class="num">3.2375</td><td class="num">3.9819</td></tr>
-              <tr><td class="name">Total gain</td><td class="num strong">-2.1521</td><td class="num">-1.4077</td></tr>
-            </tbody>
-          </table>
-          <div>
-            <div class="micro reveal" style="--d:0.3s; margin-bottom:22px;">How using both improved the result</div>
-            <ul class="clean body">
-              <li class="reveal" style="--d:0.38s">Claude's feature step had the larger incremental gain, -0.8042 vs -0.5563.</li>
-              <li class="reveal" style="--d:0.46s">Its exploration covered many transformation pairs and model families, and added 95% intervals and an independent verifier.</li>
-              <li class="reveal" style="--d:0.54s">We adopted its verification practices and rejected its cleaning rule that dropped weeks with non-playing teams.</li>
-              <li class="reveal" style="--d:0.62s">Codex stayed the final plan, with the larger total gain and a simpler model of three learned numbers.</li>
-            </ul>
+        <div class="s6-center">
+          <div class="s6-grid">
+            <div class="s6-left">
+              <table class="reveal" style="--d:0.2s">
+                <thead>
+                  <tr>
+                    <th>Stage</th>
+                    <th class="num">Codex</th>
+                    <th class="num">Claude</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="name">Cleaning</td><td class="num">5.3920</td><td class="num">5.3898</td></tr>
+                  <tr><td class="name">Transformation</td><td class="num">3.7938</td><td class="num">4.7861</td></tr>
+                  <tr><td class="name">Feature selection</td><td class="num">3.2375</td><td class="num">3.9819</td></tr>
+                  <tr><td class="name">Total gain</td><td class="num strong">-2.1521</td><td class="num">-1.4077</td></tr>
+                </tbody>
+              </table>
+              <img class="s6-chart reveal" style="--d:0.5s" src="s6_progress_chart.png" alt="Cumulative RMSE by stage, 2026 test (Weeks 1-9)">
+            </div>
+            <div>
+              <div class="micro reveal" style="--d:0.3s; margin-bottom:22px;">How using both improved the result</div>
+              <ul class="clean body">
+                <li class="reveal" style="--d:0.38s">Claude's feature step had the larger incremental gain: -0.8042 (4.7861 → 3.9819) vs Codex's -0.5563 (3.7938 → 3.2375). Codex still finishes lower, 3.2375 vs 3.9819, a 0.7444 lead.</li>
+                <li class="reveal" style="--d:0.46s">It tested many transformation pairs, model families such as gradient boosting and random forest, feature combinations and cleaning interpretations. Its reporting added confidence intervals, exploratory labels and 127 of 127 independent checks.</li>
+                <li class="reveal" style="--d:0.54s">We adopted its verification practices as checks, not as the base plan, and rejected C4, which would have dropped weeks with non-playing teams. On cleaning, Claude's 5.3898 (+0.0002) is 0.0022 lower than Codex's 5.3920 (+0.0023), but Codex's rule is stricter and fully audited.</li>
+                <li class="reveal" style="--d:0.62s">Codex stayed the final plan: lower final score 3.2375 vs 3.9819, larger total gain -2.1521 vs -1.4077, and three learned numbers: two 80% odds-curve slopes, 14.1984 and 8.2233, and a -2.0489 prior-history weight.</li>
+              </ul>
+            </div>
           </div>
+          <p class="fileref reveal s6-ref" style="--d:0.72s;">Full comparison: results/README.md and results/SurvivorEdge_LLM_Comparison_Detailed.pdf</p>
         </div>
-        <p class="fileref reveal" style="--d:0.72s; margin-top:46px;">Full comparison: results/README.md and results/SurvivorEdge_LLM_Comparison_Detailed.pdf</p>
       </div>
       <div class="chrome-left">SurvivorEdge</div>
       <div class="pagenum">06 / 08</div>
@@ -739,33 +818,33 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
     <!-- =====================================================
          SLIDE 7 - PIPELINE VS DIRECT LLM PREDICTION
          ===================================================== -->
-    <section class="slide" aria-label="Pipeline versus direct LLM prediction">
+    <section class="slide s7" aria-label="Pipeline versus direct LLM prediction">
       <div class="frame">
         <div class="topbar reveal" style="--d:0.05s">
-          <h2 class="headline">Formula or <em>one-shot guess</em></h2>
+          <h2 class="headline" style="font-size:84px;">Trained Model vs. <em>direct LLM prediction</em></h2>
           <span class="lab">272 ROWS</span>
         </div>
-        <div style="display:flex; gap:120px; border-top:1.5px solid var(--ink); padding-top:30px; margin-bottom:50px;">
+        <div style="display:flex; gap:120px; border-top:1.5px solid var(--ink); padding-top:24px; margin-bottom:24px;">
           <div class="stat reveal" style="--d:0.2s">
-            <div class="value" style="font-size:96px;">5.3896</div>
+            <div class="value" style="font-size:118px;">5.3896</div>
             <div class="label micro">Baseline, 10.4435 top-three</div>
           </div>
           <div class="stat reveal" style="--d:0.3s">
-            <div class="value" style="font-size:96px;">3.2375</div>
+            <div class="value" style="font-size:118px;">3.2375</div>
             <div class="label micro">Pipeline, 9.1123 top-three</div>
           </div>
           <div class="stat reveal" style="--d:0.4s">
-            <div class="value" style="font-size:96px;">3.0344</div>
+            <div class="value" style="font-size:118px;">3.0344</div>
             <div class="label micro">Direct ChatGPT, 7.9739 top-three</div>
           </div>
         </div>
-        <ul class="clean body" style="max-width:1450px; font-size:21px;">
-          <li class="reveal" style="--d:0.5s">The direct guess was 0.2031 lower overall, but that is inside noise. Its bootstrap 95% interval, about 2.27 to 3.81, contains the pipeline's 3.2375.</li>
-          <li class="reveal" style="--d:0.6s">It was one run with no weights and no recorded model version, so it cannot be repeated exactly.</li>
-          <li class="reveal" style="--d:0.7s">The pipeline is deterministic, instant on a new week, and its error is measurable per stage.</li>
+        <ul class="clean body" style="max-width:1500px; font-size:26px;">
+          <li class="reveal" style="--d:0.5s">The direct guess scored 0.2031 lower overall and did better on top-three teams (7.9739 vs 9.1123), winning 5 of 9 weeks.<br>But that could just be luck: the direct score's 95% range, 2.27 to 3.81, includes the pipeline's 3.2375.<br>So it is only a clue, not proof the direct method is really better.</li>
+          <li class="reveal" style="--d:0.6s">It was one run with no weights and no recorded model version, so it cannot be repeated exactly. Its 272 predictions pass coverage, range and sum-to-100% checks, but its no-lookup claim is not independently verifiable.</li>
+          <li class="reveal" style="--d:0.7s">The pipeline is deterministic, instant on a new week, and its error is measurable per stage. It reproduces exactly from the scripts and saved JSON records and relies on just three learned numbers.</li>
         </ul>
         <div class="reveal" style="--d:0.75s; max-width:1400px;">
-          <div class="micro" style="margin-top:34px;">Bootstrap 95% interval, direct prediction</div>
+          <div class="micro" style="margin-top:14px;">Bootstrap 95% interval, direct prediction</div>
           <div class="noise">
             <div class="line"></div>
             <span class="end" style="left:0;">2.27</span>
@@ -788,22 +867,29 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 43, 224, 0.
     <!-- =====================================================
          SLIDE 8 - VERIFICATION, LESSON, LINKS
          ===================================================== -->
-    <section class="slide" aria-label="Verification, lesson and links">
+    <section class="slide s8" aria-label="Verification, lesson and links">
       <div class="frame">
         <div class="topbar reveal" style="--d:0.05s">
-          <h2 class="headline">Trust, but <em>verify</em></h2>
+          <h2 class="headline">Verification &amp; <em>Lessons Learnt</em></h2>
           <span class="lab">VERIFICATION</span>
         </div>
-        <div style="display:grid; grid-template-columns: 6fr 5fr; gap:100px; margin-bottom:56px;">
-          <ul class="clean body" style="font-size:21px;">
-            <li class="reveal" style="--d:0.2s">Every score is saved as JSON, with SHA256 model hashes for the 2026 run.</li>
-            <li class="reveal" style="--d:0.3s">The submission notebook recomputes every stage score and asserts a match to 1e-7.</li>
-            <li class="reveal" style="--d:0.4s">The weekly audit checked 277 weeks and kept 268, with every cut recorded.</li>
+        <div class="s8-grid">
+          <ul class="clean body" style="font-size:28px;">
+            <li class="reveal" style="--d:0.2s">Every score is saved as JSON, with SHA256 model hashes for the 2026 run. Model files also record the learned weights and row counts behind each fit.</li>
+            <li class="reveal" style="--d:0.3s">The submission notebook recomputes every stage score and fails if it differs from the saved score by more than 1e-7 (0.0000001). It also checks the direct predictions cover all 272 rows once, stay within 0-100 and sum to 100% each week.</li>
+            <li class="reveal" style="--d:0.4s">The weekly audit checked 277 weeks and kept 268, with every cut recorded. Only 2011 Week 15 and 2017 Week 4 failed on missing data; seven projected late-2025 weeks were excluded.</li>
           </ul>
-          <div class="lesson reveal" style="--d:0.45s">
-            <div class="micro" style="margin-bottom:18px;">One lesson learned</div>
-            <p class="ed-callout" style="font-size:40px; max-width:600px;">An LLM suggestion is a hypothesis until it is measured on held-out data.</p>
-            <p class="small" style="margin-top:16px; max-width:600px;">The 80% cutoff looked worse alone on 2026, +0.0722, yet combined with prior history it gave the best model.</p>
+          <div class="reveal" style="--d:0.45s">
+            <div class="micro" style="margin-bottom:18px;">Two lessons learned</div>
+            <div class="lesson">
+              <p class="ed-callout" style="font-size:44px; max-width:680px;">An LLM suggestion is a hypothesis until it is measured on held-out data.</p>
+              <p class="small" style="margin-top:12px; max-width:680px;">The 80% cutoff scored 3.8660 alone on 2026, +0.0722 worse than the 3.7938 odds-only model, yet with prior pick history it reached the best score, 3.2375.</p>
+            </div>
+            <div class="lesson" style="margin-top:24px;">
+              <p class="ed-callout" style="font-size:44px; max-width:680px;">A result you cannot repeat is not proof.</p>
+              <p class="small" style="margin-top:12px; max-width:680px;">First direct run: 3.0344 overall and 7.9739 top-three. Second attempt: 4.3950 overall and 11.9102 top-three. The 1.3606 swing is larger than the first run's 0.2031 lead over the pipeline.</p>
+              <p class="small" style="margin-top:8px; max-width:680px; font-family:var(--mono); font-size:15px; line-height:1.4;"><a href="https://chatgpt.com/share/6b24af8b-1358-83e9-b4c9-e58c4a011e07" target="_blank" rel="noopener" style="color:var(--ink); text-decoration:underline; text-underline-offset:2px; overflow-wrap:anywhere;">2nd attempt chat: chatgpt.com/share/6b24af8b-1358-83e9-b4c9-e58c4a011e07</a></p>
+            </div>
           </div>
         </div>
         <div class="links reveal" style="--d:0.6s">
