@@ -25,7 +25,7 @@ Each LLM's pipeline lives in its own folder and is trained and tested on the sam
 
 ## Colab notebook
 
-- [Codex submission notebook](notebooks/SurvivorEdge_Codex.ipynb) runs the agreed pipeline stage by stage and verifies the cumulative RMSE scores. Shared Colab project: https://colab.research.google.com/drive/1YyEMe_J1rtfkA8xa5Rh9ZY33wgKdLvUs?usp=sharing
+- [Codex submission notebook](notebooks/SurvivorEdge_Codex.ipynb) runs the agreed pipeline stage by stage and verifies the cumulative RMSE scores. Shared Colab project: [https://colab.research.google.com/drive/1YyEMe_J1rtfkA8xa5Rh9ZY33wgKdLvUs?usp=sharing](https://colab.research.google.com/drive/1_PBrAHVlbk6Ye7bP7dnbgopYZo-idL8K)
 - [SurvivorEdge demo](notebooks/SurvivorEdge_Demo.ipynb) shows the model experiments and recommendation simulator.
 
 ## Repository structure
@@ -37,4 +37,4 @@ Each LLM's pipeline lives in its own folder and is trained and tested on the sam
 | [`notebooks/`](notebooks/) | Copy of the final Colab notebook. |
 | [`results/`](results/) | Model comparison tables and saved results, one folder per LLM. See [results/README.md](results/README.md) for the baseline, the final model and the improvement table in one place. The full Codex comparison is in [results/codex/model-comparison.md](results/codex/model-comparison.md). |
 | [`codex_model/`](codex_model/) | The Codex pipeline's code: scripts, SQL schema, and docs. See its [README](codex_model/README.md). |
-| `slides.pdf` | TODO: add the presentation slides. |
+| `slides.pdf` | The slides for the presentation |
